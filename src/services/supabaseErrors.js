@@ -1,6 +1,6 @@
 /**
  * Maps Supabase auth, network, and database errors into safe user-facing messages
- * without exposing internal schema details.
+ * without ever exposing internal database schema, constraint names, or tokens.
  */
 export function formatSupabaseError(
   error,
@@ -23,6 +23,9 @@ export function formatSupabaseError(
   if (lower.includes('user already registered')) {
     return 'An account with this email already exists.'
   }
+  if (lower.includes('password should be at least')) {
+    return 'Password does not meet minimum length requirements.'
+  }
   if (lower.includes('jwt expired') || lower.includes('session')) {
     return 'Your session has expired. Please sign in again.'
   }
@@ -33,5 +36,5 @@ export function formatSupabaseError(
     return 'You do not have permission to perform this action.'
   }
 
-  return message || fallback
+  return fallback
 }
