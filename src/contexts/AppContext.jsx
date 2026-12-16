@@ -4,7 +4,9 @@ import { activePetService } from '../features/pets/activePetService.js'
 import { evolutionService } from '../features/pets/evolutionService.js'
 import { PET_CATALOGUE } from '../features/pets/petCatalogue.js'
 import { petCollectionService } from '../features/pets/petCollectionService.js'
+import { profileService } from '../features/profile/profileService.js'
 import { xpService } from '../features/progression/xpService.js'
+import { settingsService } from '../features/settings/settingsService.js'
 import { getEffectiveCurrentStreak } from '../features/streaks/streakModel.js'
 import { streakService } from '../features/streaks/streakService.js'
 import { TASK_STATUSES } from '../features/tasks/taskConstants.js'
@@ -16,7 +18,13 @@ import { AppContext } from './appContext.js'
  * task operations, isolated XP/companion progression, daily streaks, and pet collection.
  */
 export function AppProvider({ children }) {
-  const [displayName, setDisplayName] = useState('')
+  const [initialProfile] = useState(() => profileService.getProfile())
+  const [profile, setProfile] = useState(initialProfile.profile)
+  const [profileError, setProfileError] = useState(initialProfile.error)
+
+  const [initialSettings] = useState(() => settingsService.getSettings())
+  const [settings, setSettings] = useState(initialSettings.settings)
+  const [settingsError, setSettingsError] = useState(initialSettings.error)
 
   const [{ tasks: initialTasks, error: initialTaskError }] = useState(() =>
     taskService.getTasks(),
@@ -142,6 +150,33 @@ export function AppProvider({ children }) {
       }
     },
     [collectionState, petProgressMap],
+  )
+
+  const updateProfile = useCallback(
+    (updates) => {
+      const result = profileService.updateProfile(profile, updates)
+      setProfile(result.profile)
+      setProfileError(result.error)
+      return result
+    },
+    [profile],
+  )
+
+  const setDisplayName = useCallback(
+    (name) => {
+      updateProfile({ displayName: name })
+    },
+    [updateProfile],
+  )
+
+  const updateSettings = useCallback(
+    (partial) => {
+      const result = settingsService.updateSettings(settings, partial)
+      setSettings(result.settings)
+      setSettingsError(result.error)
+      return result
+    },
+    [settings],
   )
 
   const dismissUnlockEvent = useCallback(() => {
@@ -300,7 +335,13 @@ export function AppProvider({ children }) {
     () => ({
       appName: APP_CONFIG.name,
       version: APP_CONFIG.version,
-      displayName,
+      profile,
+      profileError,
+      updateProfile,
+      settings,
+      settingsError,
+      updateSettings,
+      displayName: profile.displayName,
       setDisplayName,
       activePet,
       selectActivePet,
@@ -328,7 +369,13 @@ export function AppProvider({ children }) {
       toggleTaskStatus,
     }),
     [
-      displayName,
+      profile,
+      profileError,
+      updateProfile,
+      settings,
+      settingsError,
+      updateSettings,
+      setDisplayName,
       activePet,
       selectActivePet,
       switchActivePet,

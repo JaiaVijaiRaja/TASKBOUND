@@ -6,6 +6,7 @@ import { Dashboard } from './pages/Dashboard.jsx'
 import { MyPets } from './pages/MyPets.jsx'
 import { OnboardingPage } from './pages/OnboardingPage.jsx'
 import { PetSelectionPage } from './pages/PetSelectionPage.jsx'
+import { ProfilePage } from './pages/ProfilePage.jsx'
 import { Settings } from './pages/Settings.jsx'
 import { Statistics } from './pages/Statistics.jsx'
 import { Tasks } from './pages/Tasks.jsx'
@@ -35,6 +36,7 @@ export default function App() {
             <Route path={ROUTES.PETS} element={<MyPets />} />
             <Route path={ROUTES.STATISTICS} element={<Statistics />} />
             <Route path={ROUTES.SETTINGS} element={<Settings />} />
+            <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
             <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
           </Route>
         </Routes>

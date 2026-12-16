@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { NAV_ITEMS } from '../../constants/app.js'
+import { NAV_ITEMS, ROUTES } from '../../constants/app.js'
 import { useApp } from '../../hooks/useApp.js'
 import { EvolutionModal } from '../../features/pets/EvolutionModal.jsx'
 import { PetUnlockModal } from '../../features/pets/PetUnlockModal.jsx'
@@ -22,7 +22,11 @@ export function AppLayout() {
   } = useApp()
 
   const activeNav = NAV_ITEMS.find((item) => item.path === pathname)
-  const pageTitle = activeNav ? activeNav.label : 'Dashboard'
+  const pageTitle = activeNav
+    ? activeNav.label
+    : pathname === ROUTES.PROFILE
+      ? 'Profile'
+      : 'Dashboard'
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">

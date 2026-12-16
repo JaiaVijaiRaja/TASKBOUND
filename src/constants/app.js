@@ -13,6 +13,7 @@ export const ROUTES = {
   PETS: '/pets',
   STATISTICS: '/statistics',
   SETTINGS: '/settings',
+  PROFILE: '/profile',
   LOGIN: '/login',
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
