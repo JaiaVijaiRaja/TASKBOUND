@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { APP_CONFIG } from '../constants/app.js'
+import { PET_CATALOGUE } from '../features/pets/petCatalogue.js'
+import { petCollectionService } from '../features/pets/petCollectionService.js'
 import { xpService } from '../features/progression/xpService.js'
 import { getEffectiveCurrentStreak } from '../features/streaks/streakModel.js'
 import { streakService } from '../features/streaks/streakService.js'
@@ -9,7 +11,7 @@ import { AppContext } from './appContext.js'
 
 /**
  * Root application context provider managing global config, profile state,
- * task operations, XP/companion progression, and daily streak consistency.
+ * task operations, XP/companion progression, daily streaks, and pet collection.
  */
 export function AppProvider({ children }) {
   const [displayName, setDisplayName] = useState('')
@@ -37,6 +39,15 @@ export function AppProvider({ children }) {
   const [streakState, setStreakState] = useState(initialStreak.streakState)
   const [streakError, setStreakError] = useState(initialStreak.error)
 
+  const [initialCollection] = useState(() =>
+    petCollectionService.getCollectionState(),
+  )
+  const [collectionState, setCollectionState] = useState(
+    initialCollection.collectionState,
+  )
+  const [collectionError, setCollectionError] = useState(initialCollection.error)
+  const [pendingUnlockEvent, setPendingUnlockEvent] = useState(null)
+
   useEffect(() => {
     if (!lastXpReward) return undefined
     const timer = setTimeout(() => setLastXpReward(null), 3500)
@@ -48,6 +59,23 @@ export function AppProvider({ children }) {
     [activePetId, petProgressMap],
   )
 
+  const ownedPets = useMemo(() => {
+    return collectionState.ownedPets
+      .map((owned) => {
+        const species = PET_CATALOGUE.find((item) => item.id === owned.petId)
+        if (!species) return null
+        const progress = petProgressMap[owned.petId]
+        return {
+          ...owned,
+          species,
+          currentXp: progress?.currentXp ?? 0,
+          stage: progress?.stage ?? owned.stage,
+          isActive: owned.petId === activePetId,
+        }
+      })
+      .filter(Boolean)
+  }, [collectionState.ownedPets, petProgressMap, activePetId])
+
   const effectiveCurrentStreak = useMemo(
     () => getEffectiveCurrentStreak(streakState),
     [streakState],
@@ -55,17 +83,46 @@ export function AppProvider({ children }) {
 
   const selectActivePet = useCallback(
     ({ petId, customName, stage }) => {
-      const result = xpService.selectActivePet(petProgressMap, {
+      const xpResult = xpService.selectActivePet(petProgressMap, {
         petId,
         customName,
         stage,
       })
-      setPetProgressMap(result.petProgressMap)
-      setActivePetId(result.activePetId)
-      setProgressionError(result.error)
+      setPetProgressMap(xpResult.petProgressMap)
+      setActivePetId(xpResult.activePetId)
+      setProgressionError(xpResult.error)
+
+      const colResult = petCollectionService.addStarterPet(collectionState, {
+        petId,
+        customName,
+        stage,
+      })
+      setCollectionState(colResult.collectionState)
+      setCollectionError(colResult.error)
     },
-    [petProgressMap],
+    [petProgressMap, collectionState],
   )
+
+  const switchActivePet = useCallback(
+    (petId) => {
+      const target = collectionState.ownedPets.find((p) => p.petId === petId)
+      if (!target) return
+
+      const xpResult = xpService.selectActivePet(petProgressMap, {
+        petId: target.petId,
+        customName: target.customName,
+        stage: target.stage,
+      })
+      setPetProgressMap(xpResult.petProgressMap)
+      setActivePetId(xpResult.activePetId)
+      setProgressionError(xpResult.error)
+    },
+    [collectionState.ownedPets, petProgressMap],
+  )
+
+  const dismissUnlockEvent = useCallback(() => {
+    setPendingUnlockEvent(null)
+  }, [])
 
   const createTask = useCallback((payload) => {
     setTasks((prev) => {
@@ -148,10 +205,28 @@ export function AppProvider({ children }) {
         } else if (streakResult.updated) {
           setStreakError(null)
           setStreakState(streakResult.streakState)
+
+          const unlockResult = petCollectionService.processStreakUnlocks({
+            collectionState,
+            currentStreak: streakResult.streakState.currentStreak,
+          })
+
+          if (unlockResult.error) {
+            setCollectionError(unlockResult.error)
+          } else if (unlockResult.updated) {
+            setCollectionError(null)
+            setCollectionState(unlockResult.collectionState)
+            const petUnlock = unlockResult.unlockedEvents.find(
+              (ev) => ev.status === 'pet_unlocked' || ev.status === 'bonus_claimed',
+            )
+            if (petUnlock) {
+              setPendingUnlockEvent(petUnlock)
+            }
+          }
         }
       }
     },
-    [tasks, activePet, xpTransactions, petProgressMap, streakState],
+    [tasks, activePet, xpTransactions, petProgressMap, streakState, collectionState],
   )
 
   const value = useMemo(
@@ -162,6 +237,12 @@ export function AppProvider({ children }) {
       setDisplayName,
       activePet,
       selectActivePet,
+      switchActivePet,
+      ownedPets,
+      collectionState,
+      collectionError,
+      pendingUnlockEvent,
+      dismissUnlockEvent,
       petProgressMap,
       xpTransactions,
       progressionError,
@@ -180,6 +261,12 @@ export function AppProvider({ children }) {
       displayName,
       activePet,
       selectActivePet,
+      switchActivePet,
+      ownedPets,
+      collectionState,
+      collectionError,
+      pendingUnlockEvent,
+      dismissUnlockEvent,
       petProgressMap,
       xpTransactions,
       progressionError,

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { NAV_ITEMS } from '../../constants/app.js'
+import { useApp } from '../../hooks/useApp.js'
+import { PetUnlockModal } from '../../features/pets/PetUnlockModal.jsx'
 import { MobileNavigation } from './MobileNavigation.jsx'
 import { Sidebar } from './Sidebar.jsx'
 import { Topbar } from './Topbar.jsx'
@@ -11,6 +13,7 @@ import { Topbar } from './Topbar.jsx'
 export function AppLayout() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const { pathname } = useLocation()
+  const { pendingUnlockEvent, dismissUnlockEvent } = useApp()
 
   const activeNav = NAV_ITEMS.find((item) => item.path === pathname)
   const pageTitle = activeNav ? activeNav.label : 'Dashboard'
@@ -35,6 +38,11 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+
+      <PetUnlockModal
+        unlockEvent={pendingUnlockEvent}
+        onClose={dismissUnlockEvent}
+      />
     </div>
   )
 }

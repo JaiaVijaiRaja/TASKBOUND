@@ -14,13 +14,16 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 /**
  * Central TASKBOUND dashboard hub combining greeting, active companion showcase,
- * productivity overview, daily progress, streak tracking, today's tasks, and XP activity.
+ * productivity overview, daily progress, streak tracking, collection milestones,
+ * today's tasks, and XP activity.
  */
 export function Dashboard() {
   useDocumentTitle('Dashboard')
   const {
     displayName,
     activePet,
+    ownedPets,
+    collectionState,
     tasks,
     xpTransactions,
     lastXpReward,
@@ -60,6 +63,8 @@ export function Dashboard() {
           <StreakCard
             streakState={streakState}
             currentStreak={effectiveCurrentStreak}
+            claimedMilestones={collectionState.claimedMilestones}
+            totalPetsOwned={ownedPets.length}
           />
           <DailyProgressCard
             completed={taskSummary.completedToday}
