@@ -1,13 +1,24 @@
 /**
- * Core application constants for TASKBOUND.
+ * Core application constants and route definitions for TASKBOUND.
  */
 export const APP_CONFIG = {
   name: 'TASKBOUND',
   tagline: 'Complete Your Tasks. Evolve Your Journey.',
-  version: '0.2.0',
+  version: '0.3.0',
 }
 
 export const ROUTES = {
-  HOME: '/',
-  DESIGN_SYSTEM: '/design-system',
+  DASHBOARD: '/dashboard',
+  TASKS: '/tasks',
+  PETS: '/pets',
+  STATISTICS: '/statistics',
+  SETTINGS: '/settings',
 }
+
+export const NAV_ITEMS = [
+  { label: 'Dashboard', path: ROUTES.DASHBOARD, icon: 'LayoutDashboard' },
+  { label: 'My Tasks', path: ROUTES.TASKS, icon: 'CheckSquare' },
+  { label: 'My Pets', path: ROUTES.PETS, icon: 'Sparkles' },
+  { label: 'Statistics', path: ROUTES.STATISTICS, icon: 'BarChart3' },
+  { label: 'Settings', path: ROUTES.SETTINGS, icon: 'Settings' },
+]

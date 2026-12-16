@@ -1,0 +1,40 @@
+import { useState } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import { NAV_ITEMS } from '../../constants/app.js'
+import { MobileNavigation } from './MobileNavigation.jsx'
+import { Sidebar } from './Sidebar.jsx'
+import { Topbar } from './Topbar.jsx'
+
+/**
+ * Main application layout combining persistent sidebar, mobile drawer, topbar, and content area.
+ */
+export function AppLayout() {
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+  const { pathname } = useLocation()
+
+  const activeNav = NAV_ITEMS.find((item) => item.path === pathname)
+  const pageTitle = activeNav ? activeNav.label : 'Dashboard'
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">
+      <Sidebar />
+      <MobileNavigation
+        isOpen={isMobileNavOpen}
+        onClose={() => setIsMobileNavOpen(false)}
+      />
+
+      <div className="flex min-h-screen flex-col lg:pl-64">
+        <Topbar
+          title={pageTitle}
+          onOpenMobileNav={() => setIsMobileNavOpen(true)}
+        />
+
+        <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <div className="mx-auto w-full max-w-6xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
