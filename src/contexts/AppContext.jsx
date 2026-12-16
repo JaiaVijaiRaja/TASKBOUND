@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { APP_CONFIG } from '../constants/app.js'
 import { xpService } from '../features/progression/xpService.js'
+import { getEffectiveCurrentStreak } from '../features/streaks/streakModel.js'
+import { streakService } from '../features/streaks/streakService.js'
 import { TASK_STATUSES } from '../features/tasks/taskConstants.js'
 import { taskService } from '../features/tasks/taskService.js'
 import { AppContext } from './appContext.js'
 
 /**
  * Root application context provider managing global config, profile state,
- * task operations, and XP/companion progression.
+ * task operations, XP/companion progression, and daily streak consistency.
  */
 export function AppProvider({ children }) {
   const [displayName, setDisplayName] = useState('')
@@ -31,6 +33,10 @@ export function AppProvider({ children }) {
   )
   const [lastXpReward, setLastXpReward] = useState(null)
 
+  const [initialStreak] = useState(() => streakService.getStreakState())
+  const [streakState, setStreakState] = useState(initialStreak.streakState)
+  const [streakError, setStreakError] = useState(initialStreak.error)
+
   useEffect(() => {
     if (!lastXpReward) return undefined
     const timer = setTimeout(() => setLastXpReward(null), 3500)
@@ -40,6 +46,11 @@ export function AppProvider({ children }) {
   const activePet = useMemo(
     () => (activePetId ? petProgressMap[activePetId] ?? null : null),
     [activePetId, petProgressMap],
+  )
+
+  const effectiveCurrentStreak = useMemo(
+    () => getEffectiveCurrentStreak(streakState),
+    [streakState],
   )
 
   const selectActivePet = useCallback(
@@ -99,6 +110,8 @@ export function AppProvider({ children }) {
       setTasks(taskResult.tasks)
 
       if (nextStatus === TASK_STATUSES.COMPLETED) {
+        const updatedTask = taskResult.tasks.find((t) => t.id === taskId) ?? targetTask
+
         const rewardResult = xpService.processTaskCompletionReward({
           task: targetTask,
           previousStatus,
@@ -121,9 +134,24 @@ export function AppProvider({ children }) {
             petName: rewardResult.transaction.petName,
           })
         }
+
+        const streakResult = streakService.processTaskCompletion({
+          streakState,
+          task: updatedTask,
+          previousStatus,
+          nextStatus,
+          completionTimestamp: updatedTask.completedAt || new Date().toISOString(),
+        })
+
+        if (streakResult.error) {
+          setStreakError(streakResult.error)
+        } else if (streakResult.updated) {
+          setStreakError(null)
+          setStreakState(streakResult.streakState)
+        }
       }
     },
-    [tasks, activePet, xpTransactions, petProgressMap],
+    [tasks, activePet, xpTransactions, petProgressMap, streakState],
   )
 
   const value = useMemo(
@@ -138,6 +166,9 @@ export function AppProvider({ children }) {
       xpTransactions,
       progressionError,
       lastXpReward,
+      streakState,
+      effectiveCurrentStreak,
+      streakError,
       tasks,
       taskError,
       createTask,
@@ -153,6 +184,9 @@ export function AppProvider({ children }) {
       xpTransactions,
       progressionError,
       lastXpReward,
+      streakState,
+      effectiveCurrentStreak,
+      streakError,
       tasks,
       taskError,
       createTask,

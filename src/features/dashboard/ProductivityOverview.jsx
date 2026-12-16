@@ -3,9 +3,9 @@ import { OverviewStatCard } from './OverviewStatCard.jsx'
 import { PREVIEW_OVERVIEW } from './dashboardPreviewData.js'
 
 /**
- * 4-card productivity overview grid combining real task counts with preview streak/XP placeholders.
+ * 4-card productivity overview grid combining real task, streak, and pet XP metrics.
  */
-export function ProductivityOverview({ activePet, taskSummary }) {
+export function ProductivityOverview({ activePet, taskSummary, currentStreak = 0 }) {
   const petXp = activePet ? activePet.currentXp : PREVIEW_OVERVIEW.fallbackPetXp
 
   const stats = [
@@ -25,8 +25,8 @@ export function ProductivityOverview({ activePet, taskSummary }) {
     },
     {
       label: 'Current Streak',
-      value: `${PREVIEW_OVERVIEW.currentStreakDays} days`,
-      hint: 'Streak preview (Session 10)',
+      value: `${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`,
+      hint: currentStreak > 0 ? 'Consecutive active days' : 'Complete a task today',
       icon: Flame,
       accent: 'warning',
     },
