@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { APP_CONFIG } from '../constants/app.js'
+import { activePetService } from '../features/pets/activePetService.js'
 import { PET_CATALOGUE } from '../features/pets/petCatalogue.js'
 import { petCollectionService } from '../features/pets/petCollectionService.js'
 import { xpService } from '../features/progression/xpService.js'
@@ -11,7 +12,7 @@ import { AppContext } from './appContext.js'
 
 /**
  * Root application context provider managing global config, profile state,
- * task operations, XP/companion progression, daily streaks, and pet collection.
+ * task operations, isolated XP/companion progression, daily streaks, and pet collection.
  */
 export function AppProvider({ children }) {
   const [displayName, setDisplayName] = useState('')
@@ -29,7 +30,6 @@ export function AppProvider({ children }) {
   const [petProgressMap, setPetProgressMap] = useState(
     initialProgression.petProgressMap,
   )
-  const [activePetId, setActivePetId] = useState(initialProgression.activePetId)
   const [progressionError, setProgressionError] = useState(
     initialProgression.error,
   )
@@ -40,7 +40,10 @@ export function AppProvider({ children }) {
   const [streakError, setStreakError] = useState(initialStreak.error)
 
   const [initialCollection] = useState(() =>
-    petCollectionService.getCollectionState(),
+    petCollectionService.getCollectionState(
+      initialProgression.activePetId,
+      initialProgression.petProgressMap,
+    ),
   )
   const [collectionState, setCollectionState] = useState(
     initialCollection.collectionState,
@@ -54,27 +57,23 @@ export function AppProvider({ children }) {
     return () => clearTimeout(timer)
   }, [lastXpReward])
 
-  const activePet = useMemo(
-    () => (activePetId ? petProgressMap[activePetId] ?? null : null),
-    [activePetId, petProgressMap],
-  )
-
   const ownedPets = useMemo(() => {
     return collectionState.ownedPets
       .map((owned) => {
-        const species = PET_CATALOGUE.find((item) => item.id === owned.petId)
+        const species = PET_CATALOGUE.find((item) => item.id === owned.speciesId)
         if (!species) return null
-        const progress = petProgressMap[owned.petId]
         return {
           ...owned,
           species,
-          currentXp: progress?.currentXp ?? 0,
-          stage: progress?.stage ?? owned.stage,
-          isActive: owned.petId === activePetId,
         }
       })
       .filter(Boolean)
-  }, [collectionState.ownedPets, petProgressMap, activePetId])
+  }, [collectionState.ownedPets])
+
+  const activePet = useMemo(
+    () => ownedPets.find((pet) => pet.isActive) ?? null,
+    [ownedPets],
+  )
 
   const effectiveCurrentStreak = useMemo(
     () => getEffectiveCurrentStreak(streakState),
@@ -82,42 +81,58 @@ export function AppProvider({ children }) {
   )
 
   const selectActivePet = useCallback(
-    ({ petId, customName, stage }) => {
-      const xpResult = xpService.selectActivePet(petProgressMap, {
-        petId,
-        customName,
-        stage,
-      })
-      setPetProgressMap(xpResult.petProgressMap)
-      setActivePetId(xpResult.activePetId)
-      setProgressionError(xpResult.error)
-
+    ({ petId: speciesId, customName, stage }) => {
       const colResult = petCollectionService.addStarterPet(collectionState, {
-        petId,
+        petId: speciesId,
         customName,
         stage,
       })
       setCollectionState(colResult.collectionState)
       setCollectionError(colResult.error)
+
+      if (colResult.starterPet) {
+        const xpResult = xpService.selectActivePet(petProgressMap, {
+          ownedPetId: colResult.starterPet.id,
+          speciesId: colResult.starterPet.speciesId,
+          customName: colResult.starterPet.customName,
+          stage: colResult.starterPet.stage,
+        })
+        setPetProgressMap(xpResult.petProgressMap)
+        setProgressionError(xpResult.error)
+      }
     },
     [petProgressMap, collectionState],
   )
 
   const switchActivePet = useCallback(
-    (petId) => {
-      const target = collectionState.ownedPets.find((p) => p.petId === petId)
-      if (!target) return
+    (targetOwnedPetId) => {
+      const result = activePetService.switchActivePet(
+        collectionState,
+        targetOwnedPetId,
+      )
+      if (result.error) {
+        setCollectionError(result.error)
+        return
+      }
+      if (!result.switched) {
+        return
+      }
 
-      const xpResult = xpService.selectActivePet(petProgressMap, {
-        petId: target.petId,
-        customName: target.customName,
-        stage: target.stage,
-      })
-      setPetProgressMap(xpResult.petProgressMap)
-      setActivePetId(xpResult.activePetId)
-      setProgressionError(xpResult.error)
+      setCollectionError(null)
+      setCollectionState(result.collectionState)
+
+      if (result.activePet) {
+        const xpResult = xpService.selectActivePet(petProgressMap, {
+          ownedPetId: result.activePet.id,
+          speciesId: result.activePet.speciesId,
+          customName: result.activePet.customName,
+          stage: result.activePet.stage,
+        })
+        setPetProgressMap(xpResult.petProgressMap)
+        setProgressionError(xpResult.error)
+      }
     },
-    [collectionState.ownedPets, petProgressMap],
+    [collectionState, petProgressMap],
   )
 
   const dismissUnlockEvent = useCallback(() => {
@@ -168,6 +183,7 @@ export function AppProvider({ children }) {
 
       if (nextStatus === TASK_STATUSES.COMPLETED) {
         const updatedTask = taskResult.tasks.find((t) => t.id === taskId) ?? targetTask
+        let latestCollectionState = collectionState
 
         const rewardResult = xpService.processTaskCompletionReward({
           task: targetTask,
@@ -184,11 +200,24 @@ export function AppProvider({ children }) {
           setProgressionError(null)
           setXpTransactions(rewardResult.transactions)
           setPetProgressMap(rewardResult.petProgressMap)
+
+          const creditResult = petCollectionService.creditOwnedPetXp(
+            latestCollectionState,
+            activePet.id,
+            rewardResult.transaction.xpAmount,
+          )
+          if (creditResult.error) {
+            setCollectionError(creditResult.error)
+          } else if (creditResult.updated) {
+            latestCollectionState = creditResult.collectionState
+            setCollectionState(creditResult.collectionState)
+          }
+
           setLastXpReward({
             id: rewardResult.transaction.id,
             amount: rewardResult.transaction.xpAmount,
-            petId: rewardResult.transaction.petId,
-            petName: rewardResult.transaction.petName,
+            petId: activePet.id,
+            petName: activePet.customName,
           })
         }
 
@@ -207,7 +236,7 @@ export function AppProvider({ children }) {
           setStreakState(streakResult.streakState)
 
           const unlockResult = petCollectionService.processStreakUnlocks({
-            collectionState,
+            collectionState: latestCollectionState,
             currentStreak: streakResult.streakState.currentStreak,
           })
 

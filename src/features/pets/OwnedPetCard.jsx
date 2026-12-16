@@ -66,7 +66,7 @@ export function OwnedPetCard({ ownedPet, onInspect, onActivate }) {
         {!isActive && (
           <PrimaryButton
             size="sm"
-            onClick={() => onActivate(ownedPet.petId)}
+            onClick={() => onActivate(ownedPet.id)}
             className="flex-1"
           >
             Set Active

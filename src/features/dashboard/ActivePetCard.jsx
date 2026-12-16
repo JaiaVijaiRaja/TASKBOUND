@@ -16,8 +16,9 @@ import { EVOLUTION_PLACEHOLDER_THRESHOLD } from '../progression/xpConstants.js'
  */
 export function ActivePetCard({ activePet, lastXpReward, taskXpTotal = 0 }) {
   const navigate = useNavigate()
-  const petSpecies = activePet
-    ? PET_CATALOGUE.find((item) => item.id === activePet.petId)
+  const speciesId = activePet?.speciesId || activePet?.petId
+  const petSpecies = speciesId
+    ? PET_CATALOGUE.find((item) => item.id === speciesId)
     : null
 
   if (!activePet || !petSpecies) {
@@ -46,7 +47,8 @@ export function ActivePetCard({ activePet, lastXpReward, taskXpTotal = 0 }) {
 
   const isMythical = petSpecies.rarity === PET_RARITIES.MYTHICAL
   const currentXp = activePet.currentXp ?? 0
-  const showRewardFeedback = lastXpReward?.petId === activePet.petId
+  const showRewardFeedback =
+    lastXpReward?.petId === (activePet.id || activePet.petId)
 
   return (
     <Card

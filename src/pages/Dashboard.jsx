@@ -36,7 +36,7 @@ export function Dashboard() {
   const activePetTaskXp = useMemo(() => {
     if (!activePet) return 0
     return xpTransactions
-      .filter((tx) => tx.petId === activePet.petId)
+      .filter((tx) => (tx.ownedPetId || tx.petId) === activePet.id)
       .reduce((sum, tx) => sum + (tx.xpAmount ?? 0), 0)
   }, [activePet, xpTransactions])
 

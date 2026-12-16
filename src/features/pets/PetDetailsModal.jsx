@@ -41,7 +41,7 @@ export function PetDetailsModal({ ownedPet, onClose, onActivate }) {
             <PrimaryButton
               size="sm"
               onClick={() => {
-                onActivate(ownedPet.petId)
+                onActivate(ownedPet.id)
                 onClose()
               }}
             >

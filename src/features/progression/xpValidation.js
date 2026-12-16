@@ -25,7 +25,7 @@ export function validateTaskXpEligibility({
     return { eligible: false, reason: 'not_a_new_completion', completionEventId: null }
   }
 
-  if (!activePet || !activePet.petId) {
+  if (!activePet || (!activePet.id && !activePet.petId)) {
     return { eligible: false, reason: 'no_active_pet', completionEventId: null }
   }
 

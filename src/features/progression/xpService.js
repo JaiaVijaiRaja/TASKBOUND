@@ -15,27 +15,23 @@ function generateTransactionId() {
 
 /**
  * Centralized XP & progression service.
+ * Records immutable XP transactions keyed by unique ownedPetId.
  */
 export const xpService = {
   getProgressionState() {
     return loadProgressionState()
   },
 
-  /**
-   * Computes the XP reward for a completed task.
-   * Structured to support future priority-based or bonus modifiers.
-   */
   calculateTaskReward() {
     return XP_REWARDS.TASK_COMPLETION
   },
 
-  /**
-   * Selects or switches the active pet while preserving existing XP per pet.
-   */
-  selectActivePet(petProgressMap, { petId, customName, stage }) {
-    const existing = petProgressMap[petId]
+  selectActivePet(petProgressMap, { ownedPetId, speciesId, customName, stage }) {
+    const key = ownedPetId || speciesId
+    const existing = petProgressMap[key]
     const updatedPet = {
-      petId,
+      id: key,
+      speciesId: speciesId || existing?.speciesId,
       customName,
       stage: existing?.stage ?? stage,
       currentXp: existing?.currentXp ?? 0,
@@ -43,24 +39,21 @@ export const xpService = {
 
     const nextMap = {
       ...petProgressMap,
-      [petId]: updatedPet,
+      [key]: updatedPet,
     }
 
     const saveResult = saveActivePetSelection({
-      activePetId: petId,
+      activePetId: key,
       petProgressMap: nextMap,
     })
 
     return {
       petProgressMap: nextMap,
-      activePetId: petId,
+      activePetId: key,
       error: saveResult.error,
     }
   },
 
-  /**
-   * Processes a task completion event and awards XP to the active pet exactly once.
-   */
   processTaskCompletionReward({
     task,
     previousStatus,
@@ -88,11 +81,16 @@ export const xpService = {
       }
     }
 
+    const ownedPetId = activePet.id || activePet.petId
+    const speciesId = activePet.speciesId || activePet.petId
     const xpAmount = this.calculateTaskReward(task)
+
     const transaction = {
       id: generateTransactionId(),
       userId: null,
-      petId: activePet.petId,
+      ownedPetId,
+      speciesId,
+      petId: ownedPetId,
       petName: activePet.customName,
       relatedTaskId: task.id,
       taskTitle: task.title,
@@ -103,10 +101,10 @@ export const xpService = {
     }
 
     const nextTransactions = [transaction, ...existingTransactions]
-    const currentPetRecord = petProgressMap[activePet.petId] ?? activePet
+    const currentPetRecord = petProgressMap[ownedPetId] ?? activePet
     const nextPetProgressMap = {
       ...petProgressMap,
-      [activePet.petId]: {
+      [ownedPetId]: {
         ...currentPetRecord,
         currentXp: (currentPetRecord.currentXp ?? 0) + xpAmount,
       },

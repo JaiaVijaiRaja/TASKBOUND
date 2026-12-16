@@ -1,6 +1,11 @@
 import { STREAK_MILESTONES } from './milestoneConfig.js'
 import { PET_CATALOGUE } from './petCatalogue.js'
 import { loadCollectionState, saveCollectionState } from './petCollectionStorage.js'
+import {
+  generateOwnedPetId,
+  normalizeOwnedPetRecord,
+  reconcileCollectionIntegrity,
+} from './petOwnershipModel.js'
 
 function generateUnlockId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -11,7 +16,7 @@ function generateUnlockId() {
 
 /**
  * Pure milestone evaluation and pet unlock processor.
- * Accepts `randomFn` for deterministic testing.
+ * Newly unlocked pets begin at Baby stage with 0 XP and isActive: false.
  */
 export function evaluateStreakMilestones({
   collectionState,
@@ -43,15 +48,14 @@ export function evaluateStreakMilestones({
 
   for (const milestone of newlyEligible) {
     if (milestone.rewardType !== 'pet') {
-      const claimRecord = {
+      nextClaimed.push({
         milestoneId: milestone.id,
         streakDays: milestone.streakDays,
         rewardType: milestone.rewardType,
         petId: null,
         status: 'claimed',
         claimedAt: timestamp,
-      }
-      nextClaimed.push(claimRecord)
+      })
       unlockedEvents.push({
         id: generateUnlockId(),
         milestone,
@@ -61,15 +65,16 @@ export function evaluateStreakMilestones({
       continue
     }
 
-    const ownedIds = new Set(nextOwnedPets.map((pet) => pet.petId))
+    const ownedSpeciesIds = new Set(
+      nextOwnedPets.map((pet) => pet.speciesId || pet.petId),
+    )
     const eligibleSpecies = PET_CATALOGUE.filter(
       (species) =>
-        !ownedIds.has(species.id) &&
+        !ownedSpeciesIds.has(species.id) &&
         milestone.rarityFilter.includes(species.rarity),
     )
 
     if (eligibleSpecies.length === 0) {
-      // Gracefully record exhausted category without issuing duplicate pets
       nextClaimed.push({
         milestoneId: milestone.id,
         streakDays: milestone.streakDays,
@@ -93,27 +98,33 @@ export function evaluateStreakMilestones({
     )
     const chosenSpecies = eligibleSpecies[index]
 
-    const newOwnedPet = {
-      petId: chosenSpecies.id,
+    const newOwnedPet = normalizeOwnedPetRecord({
+      id: generateOwnedPetId(),
+      speciesId: chosenSpecies.id,
       customName: chosenSpecies.name,
+      rarity: chosenSpecies.rarity,
       stage: chosenSpecies.initialStage,
+      currentXp: 0,
       unlockedAt: timestamp,
       unlockSource: milestone.id,
-    }
+      isActive: false,
+    })
 
     nextOwnedPets.push(newOwnedPet)
     nextClaimed.push({
       milestoneId: milestone.id,
       streakDays: milestone.streakDays,
       rewardType: milestone.rewardType,
-      petId: chosenSpecies.id,
+      petId: newOwnedPet.id,
+      speciesId: chosenSpecies.id,
       status: 'unlocked',
       claimedAt: timestamp,
     })
 
     const historyEntry = {
       id: generateUnlockId(),
-      petId: chosenSpecies.id,
+      ownedPetId: newOwnedPet.id,
+      speciesId: chosenSpecies.id,
       speciesName: chosenSpecies.name,
       milestoneId: milestone.id,
       milestoneTitle: milestone.title,
@@ -142,26 +153,45 @@ export function evaluateStreakMilestones({
 }
 
 export const petCollectionService = {
-  getCollectionState() {
-    return loadCollectionState()
+  getCollectionState(legacyActiveId = null, legacyProgressMap = {}) {
+    const loaded = loadCollectionState()
+    const reconciled = reconcileCollectionIntegrity(
+      loaded.collectionState,
+      legacyActiveId,
+      legacyProgressMap,
+    )
+    return {
+      collectionState: reconciled,
+      error: loaded.error,
+    }
   },
 
-  addStarterPet(collectionState, { petId, customName, stage, timestamp = new Date().toISOString() }) {
-    const alreadyOwned = collectionState.ownedPets.some((p) => p.petId === petId)
-    const nextOwnedPets = alreadyOwned
-      ? collectionState.ownedPets.map((p) =>
-          p.petId === petId ? { ...p, customName } : p,
-        )
-      : [
-          ...collectionState.ownedPets,
-          {
-            petId,
-            customName,
-            stage,
-            unlockedAt: timestamp,
-            unlockSource: 'starter',
-          },
-        ]
+  addStarterPet(
+    collectionState,
+    { petId: speciesId, customName, stage, timestamp = new Date().toISOString() },
+  ) {
+    const species = PET_CATALOGUE.find((item) => item.id === speciesId)
+    if (!species) {
+      return { collectionState, error: 'Invalid starter species.' }
+    }
+
+    const newId = generateOwnedPetId()
+    const starterRecord = normalizeOwnedPetRecord({
+      id: newId,
+      speciesId: species.id,
+      customName,
+      rarity: species.rarity,
+      stage: stage || species.initialStage,
+      currentXp: 0,
+      unlockedAt: timestamp,
+      unlockSource: 'starter',
+      isActive: true,
+    })
+
+    const nextOwnedPets = [
+      ...collectionState.ownedPets.map((p) => ({ ...p, isActive: false })),
+      starterRecord,
+    ]
 
     const nextState = {
       ...collectionState,
@@ -169,7 +199,36 @@ export const petCollectionService = {
     }
 
     const saveResult = saveCollectionState(nextState)
-    return { collectionState: nextState, error: saveResult.error }
+    return {
+      collectionState: nextState,
+      starterPet: starterRecord,
+      error: saveResult.error,
+    }
+  },
+
+  creditOwnedPetXp(collectionState, ownedPetId, xpAmount) {
+    const target = collectionState.ownedPets.find((p) => p.id === ownedPetId)
+    if (!target || !target.isActive) {
+      return { updated: false, collectionState, error: 'Target pet is not active.' }
+    }
+
+    const nextOwnedPets = collectionState.ownedPets.map((pet) =>
+      pet.id === ownedPetId
+        ? { ...pet, currentXp: (pet.currentXp ?? 0) + xpAmount }
+        : pet,
+    )
+
+    const nextState = {
+      ...collectionState,
+      ownedPets: nextOwnedPets,
+    }
+
+    const saveResult = saveCollectionState(nextState)
+    if (!saveResult.ok) {
+      return { updated: false, collectionState, error: saveResult.error }
+    }
+
+    return { updated: true, collectionState: nextState, error: null }
   },
 
   processStreakUnlocks({ collectionState, currentStreak, timestamp, randomFn }) {

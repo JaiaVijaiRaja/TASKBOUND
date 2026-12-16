@@ -21,7 +21,7 @@ export function MyPets() {
   const [inspectedPetId, setInspectedPetId] = useState(null)
 
   const inspectedPet =
-    ownedPets.find((pet) => pet.petId === inspectedPetId) ?? null
+    ownedPets.find((pet) => pet.id === inspectedPetId) ?? null
 
   return (
     <div className="space-y-6">
@@ -66,9 +66,9 @@ export function MyPets() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ownedPets.map((ownedPet) => (
             <OwnedPetCard
-              key={ownedPet.petId}
+              key={ownedPet.id}
               ownedPet={ownedPet}
-              onInspect={(pet) => setInspectedPetId(pet.petId)}
+              onInspect={(pet) => setInspectedPetId(pet.id)}
               onActivate={switchActivePet}
             />
           ))}
