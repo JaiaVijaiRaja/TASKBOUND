@@ -18,6 +18,7 @@ export const ROUTES = {
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
   ONBOARDING: '/onboarding',
+  PET_SELECTION: '/select-pet',
 }
 
 export const NAV_ITEMS = [

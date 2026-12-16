@@ -58,7 +58,7 @@ export function OnboardingPage() {
   }
 
   const handleChooseFirstPet = () => {
-    navigate(ROUTES.PETS)
+    navigate(ROUTES.PET_SELECTION)
   }
 
   return (

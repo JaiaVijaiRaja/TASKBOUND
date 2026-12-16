@@ -1,0 +1,101 @@
+export const PET_RARITIES = {
+  NORMAL: 'Normal',
+  MYTHICAL: 'Mythical',
+}
+
+/**
+ * Centralized TASKBOUND pet species catalogue.
+ * Structured for future species-specific evolution and Supabase persistence.
+ */
+export const PET_CATALOGUE = [
+  {
+    id: 'cat',
+    name: 'Cat',
+    description: 'Alert, composed, and fiercely observant during quiet focus sessions.',
+    rarity: PET_RARITIES.NORMAL,
+    initialStage: 'Baby',
+    image: '/pets/cat.svg',
+    evolutionPath: ['Baby', 'Prowler', 'Astral Lynx'],
+  },
+  {
+    id: 'dog',
+    name: 'Dog',
+    description: 'Steadfast and loyal, always ready to guard your daily momentum.',
+    rarity: PET_RARITIES.NORMAL,
+    initialStage: 'Baby',
+    image: '/pets/dog.svg',
+    evolutionPath: ['Baby', 'Hound', 'Vanguard Sentinel'],
+  },
+  {
+    id: 'fish',
+    name: 'Fish',
+    description: 'Calm and fluid, thriving in steady, uninterrupted routines.',
+    rarity: PET_RARITIES.NORMAL,
+    initialStage: 'Baby',
+    image: '/pets/fish.svg',
+    evolutionPath: ['Baby', 'Tidefin', 'Abyssal Leviathan'],
+  },
+  {
+    id: 'lion',
+    name: 'Lion',
+    description: 'Bold and resolute, built for tackling high-priority challenges.',
+    rarity: PET_RARITIES.NORMAL,
+    initialStage: 'Baby',
+    image: '/pets/lion.svg',
+    evolutionPath: ['Baby', 'Maneheart', 'Sovereign Solaris'],
+  },
+  {
+    id: 'phoenix',
+    name: 'Phoenix',
+    description: 'Radiant and resilient, rising stronger after every setback.',
+    rarity: PET_RARITIES.MYTHICAL,
+    initialStage: 'Baby',
+    image: '/pets/phoenix.svg',
+    evolutionPath: ['Baby', 'Emberwing', 'Eternal Cinder'],
+  },
+  {
+    id: 'unicorn',
+    name: 'Unicorn',
+    description: 'Graceful and focused, channeling clarity into complex work.',
+    rarity: PET_RARITIES.MYTHICAL,
+    initialStage: 'Baby',
+    image: '/pets/unicorn.svg',
+    evolutionPath: ['Baby', 'Starhorn', 'Celestial Steed'],
+  },
+  {
+    id: 'dragon',
+    name: 'Dragon',
+    description: 'Ancient and formidable, awakened by disciplined daily mastery.',
+    rarity: PET_RARITIES.MYTHICAL,
+    initialStage: 'Baby',
+    image: '/pets/dragon.svg',
+    evolutionPath: ['Baby', 'Wyrmling', 'Obsidian Wyvern'],
+  },
+  {
+    id: 'shadow-wolf',
+    name: 'Shadow Wolf',
+    description: 'Silent and relentless, tracking long-term goals through the night.',
+    rarity: PET_RARITIES.MYTHICAL,
+    initialStage: 'Baby',
+    image: '/pets/shadow-wolf.svg',
+    evolutionPath: ['Baby', 'Duskstalker', 'Umbral Fenrir'],
+  },
+  {
+    id: 'nine-tailed-fox',
+    name: 'Nine-Tailed Fox',
+    description: 'Clever and arcane, weaving strategy into every completed quest.',
+    rarity: PET_RARITIES.MYTHICAL,
+    initialStage: 'Baby',
+    image: '/pets/nine-tailed-fox.svg',
+    evolutionPath: ['Baby', 'Misttail', 'Arcane Kitsune'],
+  },
+  {
+    id: 'spirit-deer',
+    name: 'Spirit Deer',
+    description: 'Serene and ethereal, guiding balanced, sustainable progress.',
+    rarity: PET_RARITIES.MYTHICAL,
+    initialStage: 'Baby',
+    image: '/pets/spirit-deer.svg',
+    evolutionPath: ['Baby', 'Grovebound', 'Astral Stag'],
+  },
+]

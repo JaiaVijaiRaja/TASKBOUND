@@ -5,6 +5,7 @@ import { AppProvider } from './contexts/AppContext.jsx'
 import { Dashboard } from './pages/Dashboard.jsx'
 import { MyPets } from './pages/MyPets.jsx'
 import { OnboardingPage } from './pages/OnboardingPage.jsx'
+import { PetSelectionPage } from './pages/PetSelectionPage.jsx'
 import { Settings } from './pages/Settings.jsx'
 import { Statistics } from './pages/Statistics.jsx'
 import { Tasks } from './pages/Tasks.jsx'
@@ -24,6 +25,7 @@ export default function App() {
           <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
           <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
           <Route path={ROUTES.ONBOARDING} element={<OnboardingPage />} />
+          <Route path={ROUTES.PET_SELECTION} element={<PetSelectionPage />} />
 
           {/* Main application shell routes */}
           <Route element={<AppLayout />}>
