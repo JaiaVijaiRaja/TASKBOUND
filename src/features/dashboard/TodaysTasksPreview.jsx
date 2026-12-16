@@ -6,6 +6,7 @@ import { EmptyState } from '../../components/ui/EmptyState.jsx'
 import { PrimaryButton } from '../../components/ui/PrimaryButton.jsx'
 import { SecondaryButton } from '../../components/ui/SecondaryButton.jsx'
 import { ROUTES } from '../../constants/app.js'
+import { TASK_STATUSES } from '../tasks/taskConstants.js'
 import { cn } from '../../utils/cn.js'
 
 const PRIORITY_VARIANTS = {
@@ -15,7 +16,7 @@ const PRIORITY_VARIANTS = {
 }
 
 /**
- * Read-only preview of today's scheduled tasks with empty-state fallback.
+ * Displays today's actual tasks from the task store with an empty-state fallback.
  */
 export function TodaysTasksPreview({ tasks = [] }) {
   const navigate = useNavigate()
@@ -23,7 +24,7 @@ export function TodaysTasksPreview({ tasks = [] }) {
   return (
     <Card
       title="Today's Tasks"
-      description="Preview of your daily priorities."
+      description="Tasks scheduled for today."
       headerAction={
         <SecondaryButton
           size="sm"
@@ -45,7 +46,7 @@ export function TodaysTasksPreview({ tasks = [] }) {
             <PrimaryButton
               size="sm"
               leftIcon={Plus}
-              onClick={() => navigate(ROUTES.TASKS)}
+              onClick={() => navigate(`${ROUTES.TASKS}?new=1`)}
             >
               Add Your First Task
             </PrimaryButton>
@@ -53,45 +54,48 @@ export function TodaysTasksPreview({ tasks = [] }) {
         />
       ) : (
         <ul className="divide-y divide-border-subtle">
-          {tasks.map((task) => (
-            <li
-              key={task.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                {task.completed ? (
-                  <CheckCircle2
-                    className="h-4 w-4 shrink-0 text-success"
-                    aria-label="Completed"
-                  />
-                ) : (
-                  <Circle
-                    className="h-4 w-4 shrink-0 text-text-muted"
-                    aria-label="Pending"
-                  />
-                )}
-                <div className="min-w-0">
-                  <p
-                    className={cn(
-                      'truncate text-sm font-medium',
-                      task.completed
-                        ? 'text-text-muted line-through'
-                        : 'text-text-primary',
-                    )}
-                  >
-                    {task.title}
-                  </p>
-                  {task.dueTime && (
-                    <p className="text-xs text-text-muted">Due {task.dueTime}</p>
+          {tasks.map((task) => {
+            const isCompleted = task.status === TASK_STATUSES.COMPLETED
+            return (
+              <li
+                key={task.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  {isCompleted ? (
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-success"
+                      aria-label="Completed"
+                    />
+                  ) : (
+                    <Circle
+                      className="h-4 w-4 shrink-0 text-text-muted"
+                      aria-label="Pending"
+                    />
                   )}
+                  <div className="min-w-0">
+                    <p
+                      className={cn(
+                        'truncate text-sm font-medium',
+                        isCompleted
+                          ? 'text-text-muted line-through'
+                          : 'text-text-primary',
+                      )}
+                    >
+                      {task.title}
+                    </p>
+                    {task.dueTime && (
+                      <p className="text-xs text-text-muted">Due {task.dueTime}</p>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              <Badge variant={PRIORITY_VARIANTS[task.priority] ?? 'neutral'}>
-                {task.priority}
-              </Badge>
-            </li>
-          ))}
+                <Badge variant={PRIORITY_VARIANTS[task.priority] ?? 'neutral'}>
+                  {task.priority}
+                </Badge>
+              </li>
+            )
+          })}
         </ul>
       )}
     </Card>

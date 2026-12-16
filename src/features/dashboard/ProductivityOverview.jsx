@@ -3,30 +3,30 @@ import { OverviewStatCard } from './OverviewStatCard.jsx'
 import { PREVIEW_OVERVIEW } from './dashboardPreviewData.js'
 
 /**
- * 4-card productivity overview grid using clearly separated preview metrics.
+ * 4-card productivity overview grid combining real task counts with preview streak/XP placeholders.
  */
-export function ProductivityOverview({ activePet }) {
+export function ProductivityOverview({ activePet, taskSummary }) {
   const petXp = activePet ? activePet.currentXp : PREVIEW_OVERVIEW.fallbackPetXp
 
   const stats = [
     {
       label: 'Tasks Completed Today',
-      value: PREVIEW_OVERVIEW.completedToday,
-      hint: 'Preview metric',
+      value: taskSummary.completedToday,
+      hint: `${taskSummary.completed} total completed`,
       icon: CheckCircle2,
       accent: 'success',
     },
     {
       label: 'Pending Tasks',
-      value: PREVIEW_OVERVIEW.pendingTasks,
-      hint: 'Scheduled for today (preview)',
+      value: taskSummary.pending,
+      hint: `${taskSummary.todayCount} scheduled for today`,
       icon: Clock,
       accent: 'primary',
     },
     {
       label: 'Current Streak',
       value: `${PREVIEW_OVERVIEW.currentStreakDays} days`,
-      hint: 'Daily consistency (preview)',
+      hint: 'Streak preview (Session 10)',
       icon: Flame,
       accent: 'warning',
     },

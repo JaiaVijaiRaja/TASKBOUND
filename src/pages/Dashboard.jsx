@@ -1,23 +1,23 @@
+import { useMemo } from 'react'
 import { ActivePetCard } from '../features/dashboard/ActivePetCard.jsx'
 import { DailyProgressCard } from '../features/dashboard/DailyProgressCard.jsx'
 import { ProductivityOverview } from '../features/dashboard/ProductivityOverview.jsx'
 import { QuickActions } from '../features/dashboard/QuickActions.jsx'
 import { TodaysTasksPreview } from '../features/dashboard/TodaysTasksPreview.jsx'
 import { WelcomeHeader } from '../features/dashboard/WelcomeHeader.jsx'
-import {
-  PREVIEW_DAILY_PROGRESS,
-  PREVIEW_TASKS,
-} from '../features/dashboard/dashboardPreviewData.js'
+import { getTaskSummary } from '../features/tasks/taskUtils.js'
 import { useApp } from '../hooks/useApp.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 /**
  * Central TASKBOUND dashboard hub combining greeting, active companion showcase,
- * productivity overview, daily progress, and today's tasks preview.
+ * productivity overview, daily progress, and today's real tasks.
  */
 export function Dashboard() {
   useDocumentTitle('Dashboard')
-  const { displayName, activePet } = useApp()
+  const { displayName, activePet, tasks } = useApp()
+
+  const taskSummary = useMemo(() => getTaskSummary(tasks), [tasks])
 
   return (
     <div className="space-y-8">
@@ -26,19 +26,19 @@ export function Dashboard() {
         <QuickActions />
       </section>
 
-      <ProductivityOverview activePet={activePet} />
+      <ProductivityOverview activePet={activePet} taskSummary={taskSummary} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="space-y-6 lg:col-span-5">
           <ActivePetCard activePet={activePet} />
           <DailyProgressCard
-            completed={PREVIEW_DAILY_PROGRESS.completed}
-            total={PREVIEW_DAILY_PROGRESS.total}
+            completed={taskSummary.completedToday}
+            total={taskSummary.todayCount}
           />
         </div>
 
         <div className="lg:col-span-7">
-          <TodaysTasksPreview tasks={PREVIEW_TASKS} />
+          <TodaysTasksPreview tasks={taskSummary.todayTasks} />
         </div>
       </div>
     </div>

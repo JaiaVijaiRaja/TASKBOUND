@@ -15,7 +15,7 @@ export function QuickActions() {
       <PrimaryButton
         size="sm"
         leftIcon={Plus}
-        onClick={() => navigate(ROUTES.TASKS)}
+        onClick={() => navigate(`${ROUTES.TASKS}?new=1`)}
       >
         Add Task
       </PrimaryButton>
