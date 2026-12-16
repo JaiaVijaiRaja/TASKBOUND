@@ -11,6 +11,7 @@ import { StepWelcome } from '../features/onboarding/StepWelcome.jsx'
 import { ONBOARDING_STEPS } from '../features/onboarding/onboardingConstants.js'
 import { validateDisplayName } from '../features/onboarding/onboardingValidation.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+import { useApp } from '../hooks/useApp.js'
 
 /**
  * Multi-step onboarding flow introducing TASKBOUND and preparing user profile state.
@@ -18,10 +19,11 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 export function OnboardingPage() {
   useDocumentTitle('Onboarding')
   const navigate = useNavigate()
+  const { displayName: savedDisplayName, setDisplayName } = useApp()
 
   const [stepIndex, setStepIndex] = useState(0)
   const [onboardingData, setOnboardingData] = useState({
-    displayName: '',
+    displayName: savedDisplayName || '',
   })
   const [profileError, setProfileError] = useState('')
 
@@ -58,6 +60,7 @@ export function OnboardingPage() {
   }
 
   const handleChooseFirstPet = () => {
+    setDisplayName(onboardingData.displayName.trim())
     navigate(ROUTES.PET_SELECTION)
   }
 

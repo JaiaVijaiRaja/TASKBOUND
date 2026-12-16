@@ -9,6 +9,7 @@ import { PetPreviewPanel } from '../features/pets/PetPreviewPanel.jsx'
 import { PET_CATALOGUE, PET_RARITIES } from '../features/pets/petCatalogue.js'
 import { validatePetName } from '../features/pets/petValidation.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+import { useApp } from '../hooks/useApp.js'
 
 /**
  * Dedicated first-pet selection page organized by rarity with live preview and naming.
@@ -16,6 +17,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 export function PetSelectionPage() {
   useDocumentTitle('Choose Your First Pet')
   const navigate = useNavigate()
+  const { setActivePet } = useApp()
 
   const [selectedPetId, setSelectedPetId] = useState(PET_CATALOGUE[0].id)
   const [customName, setCustomName] = useState('')
@@ -53,6 +55,13 @@ export function PetSelectionPage() {
   }
 
   const handleConfirmCompanion = () => {
+    setActivePet({
+      petId: selectedPet.id,
+      customName: customName.trim(),
+      stage: selectedPet.initialStage,
+      currentXp: 0,
+      nextEvolutionXp: 250,
+    })
     setIsConfirmOpen(false)
     navigate(ROUTES.DASHBOARD)
   }
