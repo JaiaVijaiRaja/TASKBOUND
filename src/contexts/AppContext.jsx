@@ -11,6 +11,9 @@ import { getEffectiveCurrentStreak } from '../features/streaks/streakModel.js'
 import { streakService } from '../features/streaks/streakService.js'
 import { TASK_STATUSES } from '../features/tasks/taskConstants.js'
 import { taskService } from '../features/tasks/taskService.js'
+import { useAuth } from '../hooks/useAuth.js'
+import { isSupabaseConfigured } from '../services/supabaseClient.js'
+import { supabaseDataService } from '../services/supabaseDataService.js'
 import { AppContext } from './appContext.js'
 
 /**
@@ -18,6 +21,7 @@ import { AppContext } from './appContext.js'
  * task operations, isolated XP/companion progression, daily streaks, and pet collection.
  */
 export function AppProvider({ children }) {
+  const { user, isAuthenticated } = useAuth()
   const [initialProfile] = useState(() => profileService.getProfile())
   const [profile, setProfile] = useState(initialProfile.profile)
   const [profileError, setProfileError] = useState(initialProfile.error)
@@ -67,6 +71,26 @@ export function AppProvider({ children }) {
     initialEvolution.evolutionHistory,
   )
   const [pendingEvolutionEvent, setPendingEvolutionEvent] = useState(null)
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !isAuthenticated || !user?.id) return undefined
+
+    let active = true
+    supabaseDataService.hydrateUserWorkspace(user.id).then(({ data, error }) => {
+      if (!active || error || !data) return
+      if (data.profile) setProfile((prev) => ({ ...prev, ...data.profile }))
+      if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }))
+      if (Array.isArray(data.tasks)) setTasks(data.tasks)
+      if (Array.isArray(data.ownedPets)) {
+        setCollectionState((prev) => ({ ...prev, ownedPets: data.ownedPets }))
+      }
+      if (Array.isArray(data.xpTransactions)) setXpTransactions(data.xpTransactions)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [isAuthenticated, user?.id])
 
   useEffect(() => {
     if (!lastXpReward) return undefined
@@ -157,9 +181,12 @@ export function AppProvider({ children }) {
       const result = profileService.updateProfile(profile, updates)
       setProfile(result.profile)
       setProfileError(result.error)
+      if (isSupabaseConfigured && user?.id) {
+        supabaseDataService.updateProfile(user.id, result.profile)
+      }
       return result
     },
-    [profile],
+    [profile, user],
   )
 
   const setDisplayName = useCallback(
@@ -174,9 +201,12 @@ export function AppProvider({ children }) {
       const result = settingsService.updateSettings(settings, partial)
       setSettings(result.settings)
       setSettingsError(result.error)
+      if (isSupabaseConfigured && user?.id) {
+        supabaseDataService.updatePreferences(user.id, result.settings)
+      }
       return result
     },
-    [settings],
+    [settings, user],
   )
 
   const dismissUnlockEvent = useCallback(() => {

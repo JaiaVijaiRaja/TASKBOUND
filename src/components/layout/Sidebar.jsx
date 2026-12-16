@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { NAV_ITEMS, ROUTES } from '../../constants/app.js'
 import { ProfileAvatar } from '../../features/profile/ProfileAvatar.jsx'
 import { useApp } from '../../hooks/useApp.js'
+import { useAuth } from '../../hooks/useAuth.js'
 import { BrandMark } from '../common/BrandMark.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
 import { NavigationItem } from './NavigationItem.jsx'
@@ -13,6 +14,7 @@ import { NavigationItem } from './NavigationItem.jsx'
 export function SidebarContent({ onNavigate, headerAction }) {
   const navigate = useNavigate()
   const { profile, activePet } = useApp()
+  const { signOut } = useAuth()
 
   return (
     <div className="flex h-full flex-col bg-bg-secondary">
@@ -56,8 +58,9 @@ export function SidebarContent({ onNavigate, headerAction }) {
             label="Sign out"
             variant="ghost"
             size="sm"
-            onClick={() => {
+            onClick={async () => {
               onNavigate?.()
+              await signOut()
               navigate(ROUTES.LOGIN)
             }}
           />

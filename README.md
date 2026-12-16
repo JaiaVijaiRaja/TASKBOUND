@@ -47,3 +47,16 @@ public/
 npm install
 npm run dev
 ```
+
+## Supabase Setup
+
+1. Create a Supabase project at [supabase.com](https://supabase.com).
+2. Copy `.env.example` to `.env` and fill in your public project credentials:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - Never expose your `service_role` key in frontend code or `.env`.
+3. Review and apply the SQL migrations in `supabase/migrations/` in order:
+   - `supabase/migrations/202612160001_initial_schema.sql`
+   - `supabase/migrations/202612160002_rls_and_functions.sql`
+4. Restart `npm run dev` so Vite loads the environment variables.
+

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Mail, User } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.js'
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
+import { authService } from '../../features/authentication/authService.js'
 import { validateSignUpForm } from '../../features/authentication/authValidation.js'
-import { simulateSignUp } from '../../features/authentication/mockAuthService.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 
 /**
@@ -15,6 +15,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
  */
 export function SignUpPage() {
   useDocumentTitle('Create Account')
+  const navigate = useNavigate()
 
   const [form, setForm] = useState({
     fullName: '',
@@ -48,11 +49,15 @@ export function SignUpPage() {
 
     setIsSubmitting(true)
     try {
-      const result = await simulateSignUp({
+      const result = await authService.signUp({
         fullName: form.fullName,
         email: form.email,
+        password: form.password,
       })
       setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
+      if (result.ok && result.session) {
+        navigate(ROUTES.ONBOARDING, { replace: true })
+      }
     } finally {
       setIsSubmitting(false)
     }

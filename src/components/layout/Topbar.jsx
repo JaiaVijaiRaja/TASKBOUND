@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/app.js'
 import { ProfileAvatar } from '../../features/profile/ProfileAvatar.jsx'
 import { useApp } from '../../hooks/useApp.js'
+import { useAuth } from '../../hooks/useAuth.js'
 import { IconButton } from '../ui/IconButton.jsx'
 
 /**
@@ -12,6 +13,7 @@ import { IconButton } from '../ui/IconButton.jsx'
 export function Topbar({ title, onOpenMobileNav }) {
   const navigate = useNavigate()
   const { profile } = useApp()
+  const { signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
 
@@ -107,8 +109,9 @@ export function Topbar({ title, onOpenMobileNav }) {
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => {
+                onClick={async () => {
                   setMenuOpen(false)
+                  await signOut()
                   navigate(ROUTES.LOGIN)
                 }}
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-text-secondary transition-colors hover:bg-bg-elevated hover:text-error"

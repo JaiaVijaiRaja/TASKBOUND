@@ -6,8 +6,8 @@ import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
+import { authService } from '../../features/authentication/authService.js'
 import { validateResetPasswordForm } from '../../features/authentication/authValidation.js'
-import { simulateResetPassword } from '../../features/authentication/mockAuthService.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 
 /**
@@ -43,7 +43,7 @@ export function ResetPasswordPage() {
 
     setIsSubmitting(true)
     try {
-      const result = await simulateResetPassword()
+      const result = await authService.updatePassword({ password: form.password })
       setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
     } finally {
       setIsSubmitting(false)

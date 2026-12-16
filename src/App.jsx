@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout.jsx'
 import { ROUTES } from './constants/app.js'
 import { AppProvider } from './contexts/AppContext.jsx'
+import { AuthProvider } from './contexts/AuthContext.jsx'
+import { ProtectedRoute } from './features/authentication/ProtectedRoute.jsx'
 import { Dashboard } from './pages/Dashboard.jsx'
 import { MyPets } from './pages/MyPets.jsx'
 import { OnboardingPage } from './pages/OnboardingPage.jsx'
@@ -17,30 +19,35 @@ import { SignUpPage } from './pages/auth/SignUpPage.jsx'
 
 export default function App() {
   return (
-    <AppProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Authentication routes */}
-          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-          <Route path={ROUTES.SIGNUP} element={<SignUpPage />} />
-          <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
-          <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
-          <Route path={ROUTES.ONBOARDING} element={<OnboardingPage />} />
-          <Route path={ROUTES.PET_SELECTION} element={<PetSelectionPage />} />
+    <AuthProvider>
+      <AppProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public Authentication routes */}
+            <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+            <Route path={ROUTES.SIGNUP} element={<SignUpPage />} />
+            <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+            <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
 
-          {/* Main application shell routes */}
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
-            <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
-            <Route path={ROUTES.TASKS} element={<Tasks />} />
-            <Route path={ROUTES.PETS} element={<MyPets />} />
-            <Route path={ROUTES.STATISTICS} element={<Statistics />} />
-            <Route path={ROUTES.SETTINGS} element={<Settings />} />
-            <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-            <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AppProvider>
+            {/* Protected Application routes */}
+            <Route element={<ProtectedRoute />}>
+              <Route path={ROUTES.ONBOARDING} element={<OnboardingPage />} />
+              <Route path={ROUTES.PET_SELECTION} element={<PetSelectionPage />} />
+
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
+                <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
+                <Route path={ROUTES.TASKS} element={<Tasks />} />
+                <Route path={ROUTES.PETS} element={<MyPets />} />
+                <Route path={ROUTES.STATISTICS} element={<Statistics />} />
+                <Route path={ROUTES.SETTINGS} element={<Settings />} />
+                <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+                <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
+              </Route>
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AppProvider>
+    </AuthProvider>
   )
 }

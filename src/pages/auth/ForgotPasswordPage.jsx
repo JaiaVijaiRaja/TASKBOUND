@@ -5,8 +5,8 @@ import { InputField, PrimaryButton } from '../../components/ui/index.js'
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import { authService } from '../../features/authentication/authService.js'
 import { validateForgotPasswordForm } from '../../features/authentication/authValidation.js'
-import { simulateForgotPassword } from '../../features/authentication/mockAuthService.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 
 /**
@@ -32,7 +32,8 @@ export function ForgotPasswordPage() {
 
     setIsSubmitting(true)
     try {
-      const result = await simulateForgotPassword({ email })
+      const redirectTo = `${window.location.origin}${ROUTES.RESET_PASSWORD}`
+      const result = await authService.sendPasswordReset({ email, redirectTo })
       setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
     } finally {
       setIsSubmitting(false)

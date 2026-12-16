@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Mail } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.js'
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
+import { authService } from '../../features/authentication/authService.js'
 import { validateLoginForm } from '../../features/authentication/authValidation.js'
-import { simulateLogin } from '../../features/authentication/mockAuthService.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 
 /**
@@ -15,6 +15,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
  */
 export function LoginPage() {
   useDocumentTitle('Sign In')
+  const navigate = useNavigate()
 
   const [form, setForm] = useState({
     email: '',
@@ -46,8 +47,14 @@ export function LoginPage() {
 
     setIsSubmitting(true)
     try {
-      const result = await simulateLogin({ email: form.email })
+      const result = await authService.signIn({
+        email: form.email,
+        password: form.password,
+      })
       setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
+      if (result.ok) {
+        navigate(ROUTES.DASHBOARD, { replace: true })
+      }
     } finally {
       setIsSubmitting(false)
     }
