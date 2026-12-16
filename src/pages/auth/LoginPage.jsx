@@ -1,0 +1,119 @@
+import { useState } from 'react'
+import { Mail } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.js'
+import { ROUTES } from '../../constants/app.js'
+import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
+import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
+import { validateLoginForm } from '../../features/authentication/authValidation.js'
+import { simulateLogin } from '../../features/authentication/mockAuthService.js'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
+
+/**
+ * Login page with client-side validation and simulated submission feedback.
+ */
+export function LoginPage() {
+  useDocumentTitle('Sign In')
+
+  const [form, setForm] = useState({
+    email: '',
+    password: '',
+    rememberMe: false,
+  })
+  const [errors, setErrors] = useState({})
+  const [status, setStatus] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleFieldChange = (field) => (event) => {
+    const value =
+      event.target.type === 'checkbox' ? event.target.checked : event.target.value
+    setForm((prev) => ({ ...prev, [field]: value }))
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: '' }))
+    }
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setStatus(null)
+
+    const validationErrors = validateLoginForm(form)
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const result = await simulateLogin({ email: form.email })
+      setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to continue your quests and companion progress."
+      footer={
+        <>
+          New to TASKBOUND?{' '}
+          <Link
+            to={ROUTES.SIGNUP}
+            className="font-medium text-accent-primary-soft transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:underline"
+          >
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <AuthAlert variant={status?.variant} message={status?.message} />
+
+        <InputField
+          type="email"
+          label="Email address"
+          placeholder="you@example.com"
+          autoComplete="email"
+          leftIcon={Mail}
+          value={form.email}
+          onChange={handleFieldChange('email')}
+          error={errors.email}
+        />
+
+        <PasswordInput
+          label="Password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          value={form.password}
+          onChange={handleFieldChange('password')}
+          error={errors.password}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <Checkbox
+            label="Remember me"
+            checked={form.rememberMe}
+            onChange={handleFieldChange('rememberMe')}
+          />
+          <Link
+            to={ROUTES.FORGOT_PASSWORD}
+            className="text-xs font-medium text-accent-primary-soft transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
+        <PrimaryButton
+          type="submit"
+          loading={isSubmitting}
+          className="mt-2 w-full"
+        >
+          Sign In
+        </PrimaryButton>
+      </form>
+    </AuthLayout>
+  )
+}

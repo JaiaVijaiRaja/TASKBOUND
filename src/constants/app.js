@@ -13,6 +13,10 @@ export const ROUTES = {
   PETS: '/pets',
   STATISTICS: '/statistics',
   SETTINGS: '/settings',
+  LOGIN: '/login',
+  SIGNUP: '/signup',
+  FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD: '/reset-password',
 }
 
 export const NAV_ITEMS = [

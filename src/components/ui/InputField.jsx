@@ -9,6 +9,7 @@ export function InputField({
   helperText,
   error,
   leftIcon: LeftIcon,
+  rightElement,
   id: providedId,
   className,
   inputClassName,
@@ -48,6 +49,7 @@ export function InputField({
             'focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-bg-primary',
             'disabled:cursor-not-allowed disabled:opacity-50',
             LeftIcon && 'pl-9',
+            rightElement && 'pr-10',
             error
               ? 'border-error/70 focus:border-error focus:ring-error/40'
               : 'border-border-subtle hover:border-border-strong focus:border-accent-primary focus:ring-accent-primary/35',
@@ -55,6 +57,11 @@ export function InputField({
           )}
           {...props}
         />
+        {rightElement && (
+          <div className="absolute right-2 top-1/2 -translate-y-1/2">
+            {rightElement}
+          </div>
+        )}
       </div>
 
       {hasMessage && (

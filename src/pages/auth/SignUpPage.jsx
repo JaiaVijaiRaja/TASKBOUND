@@ -1,0 +1,142 @@
+import { useState } from 'react'
+import { Mail, User } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.js'
+import { ROUTES } from '../../constants/app.js'
+import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
+import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
+import { validateSignUpForm } from '../../features/authentication/authValidation.js'
+import { simulateSignUp } from '../../features/authentication/mockAuthService.js'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
+
+/**
+ * Sign-up page with field validation, password confirmation, and terms consent.
+ */
+export function SignUpPage() {
+  useDocumentTitle('Create Account')
+
+  const [form, setForm] = useState({
+    fullName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    acceptedTerms: false,
+  })
+  const [errors, setErrors] = useState({})
+  const [status, setStatus] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleFieldChange = (field) => (event) => {
+    const value =
+      event.target.type === 'checkbox' ? event.target.checked : event.target.value
+    setForm((prev) => ({ ...prev, [field]: value }))
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: '' }))
+    }
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setStatus(null)
+
+    const validationErrors = validateSignUpForm(form)
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const result = await simulateSignUp({
+        fullName: form.fullName,
+        email: form.email,
+      })
+      setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <AuthLayout
+      title="Create your account"
+      subtitle="Begin tracking daily quests and evolving your companion."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link
+            to={ROUTES.LOGIN}
+            className="font-medium text-accent-primary-soft transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:underline"
+          >
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <AuthAlert variant={status?.variant} message={status?.message} />
+
+        <InputField
+          type="text"
+          label="Full name"
+          placeholder="Aria Vance"
+          autoComplete="name"
+          leftIcon={User}
+          value={form.fullName}
+          onChange={handleFieldChange('fullName')}
+          error={errors.fullName}
+        />
+
+        <InputField
+          type="email"
+          label="Email address"
+          placeholder="you@example.com"
+          autoComplete="email"
+          leftIcon={Mail}
+          value={form.email}
+          onChange={handleFieldChange('email')}
+          error={errors.email}
+        />
+
+        <PasswordInput
+          label="Password"
+          placeholder="Minimum 8 characters"
+          autoComplete="new-password"
+          value={form.password}
+          onChange={handleFieldChange('password')}
+          error={errors.password}
+        />
+
+        <PasswordInput
+          label="Confirm password"
+          placeholder="Re-enter your password"
+          autoComplete="new-password"
+          value={form.confirmPassword}
+          onChange={handleFieldChange('confirmPassword')}
+          error={errors.confirmPassword}
+        />
+
+        <div className="space-y-1.5 pt-1">
+          <Checkbox
+            label="I agree to the Terms & Conditions"
+            description="You can review our privacy and workspace terms anytime."
+            checked={form.acceptedTerms}
+            onChange={handleFieldChange('acceptedTerms')}
+          />
+          {errors.acceptedTerms && (
+            <p className="text-xs text-error">{errors.acceptedTerms}</p>
+          )}
+        </div>
+
+        <PrimaryButton
+          type="submit"
+          loading={isSubmitting}
+          className="mt-2 w-full"
+        >
+          Create Account
+        </PrimaryButton>
+      </form>
+    </AuthLayout>
+  )
+}

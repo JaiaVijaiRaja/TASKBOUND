@@ -7,12 +7,23 @@ import { MyPets } from './pages/MyPets.jsx'
 import { Settings } from './pages/Settings.jsx'
 import { Statistics } from './pages/Statistics.jsx'
 import { Tasks } from './pages/Tasks.jsx'
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage.jsx'
+import { LoginPage } from './pages/auth/LoginPage.jsx'
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage.jsx'
+import { SignUpPage } from './pages/auth/SignUpPage.jsx'
 
 export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
         <Routes>
+          {/* Authentication routes */}
+          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.SIGNUP} element={<SignUpPage />} />
+          <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+          <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
+
+          {/* Main application shell routes */}
           <Route element={<AppLayout />}>
             <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
             <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
