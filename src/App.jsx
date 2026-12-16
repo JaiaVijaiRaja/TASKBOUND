@@ -1,0 +1,13 @@
+import { AppShell } from './components/layout/AppShell.jsx'
+import { AppProvider } from './contexts/AppContext.jsx'
+import { HomePage } from './pages/HomePage.jsx'
+
+export default function App() {
+  return (
+    <AppProvider>
+      <AppShell>
+        <HomePage />
+      </AppShell>
+    </AppProvider>
+  )
+}
