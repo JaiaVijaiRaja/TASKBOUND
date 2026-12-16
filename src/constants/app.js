@@ -17,6 +17,7 @@ export const ROUTES = {
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
+  ONBOARDING: '/onboarding',
 }
 
 export const NAV_ITEMS = [
