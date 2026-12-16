@@ -17,7 +17,13 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 export function MyPets() {
   useDocumentTitle('My Pets')
   const navigate = useNavigate()
-  const { ownedPets, activePet, collectionError, switchActivePet } = useApp()
+  const {
+    ownedPets,
+    activePet,
+    collectionError,
+    evolutionHistory,
+    switchActivePet,
+  } = useApp()
   const [inspectedPetId, setInspectedPetId] = useState(null)
 
   const inspectedPet =
@@ -77,6 +83,7 @@ export function MyPets() {
 
       <PetDetailsModal
         ownedPet={inspectedPet}
+        evolutionHistory={evolutionHistory}
         onClose={() => setInspectedPetId(null)}
         onActivate={switchActivePet}
       />

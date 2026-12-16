@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { APP_CONFIG } from '../constants/app.js'
 import { activePetService } from '../features/pets/activePetService.js'
+import { evolutionService } from '../features/pets/evolutionService.js'
 import { PET_CATALOGUE } from '../features/pets/petCatalogue.js'
 import { petCollectionService } from '../features/pets/petCollectionService.js'
 import { xpService } from '../features/progression/xpService.js'
@@ -50,6 +51,14 @@ export function AppProvider({ children }) {
   )
   const [collectionError, setCollectionError] = useState(initialCollection.error)
   const [pendingUnlockEvent, setPendingUnlockEvent] = useState(null)
+
+  const [initialEvolution] = useState(() =>
+    evolutionService.getEvolutionHistory(),
+  )
+  const [evolutionHistory, setEvolutionHistory] = useState(
+    initialEvolution.evolutionHistory,
+  )
+  const [pendingEvolutionEvent, setPendingEvolutionEvent] = useState(null)
 
   useEffect(() => {
     if (!lastXpReward) return undefined
@@ -139,6 +148,10 @@ export function AppProvider({ children }) {
     setPendingUnlockEvent(null)
   }, [])
 
+  const dismissEvolutionEvent = useCallback(() => {
+    setPendingEvolutionEvent(null)
+  }, [])
+
   const createTask = useCallback((payload) => {
     setTasks((prev) => {
       const result = taskService.createTask(prev, payload)
@@ -211,6 +224,23 @@ export function AppProvider({ children }) {
           } else if (creditResult.updated) {
             latestCollectionState = creditResult.collectionState
             setCollectionState(creditResult.collectionState)
+
+            const evoResult = evolutionService.processCollectionPetEvolution({
+              collectionState: latestCollectionState,
+              ownedPetId: activePet.id,
+              evolutionHistory,
+            })
+
+            if (evoResult.error) {
+              setCollectionError(evoResult.error)
+            } else if (evoResult.evolved) {
+              latestCollectionState = evoResult.collectionState
+              setCollectionState(evoResult.collectionState)
+              setEvolutionHistory(evoResult.evolutionHistory)
+              if (evoResult.latestEvent) {
+                setPendingEvolutionEvent(evoResult.latestEvent)
+              }
+            }
           }
 
           setLastXpReward({
@@ -255,7 +285,15 @@ export function AppProvider({ children }) {
         }
       }
     },
-    [tasks, activePet, xpTransactions, petProgressMap, streakState, collectionState],
+    [
+      tasks,
+      activePet,
+      xpTransactions,
+      petProgressMap,
+      streakState,
+      collectionState,
+      evolutionHistory,
+    ],
   )
 
   const value = useMemo(
@@ -272,6 +310,9 @@ export function AppProvider({ children }) {
       collectionError,
       pendingUnlockEvent,
       dismissUnlockEvent,
+      evolutionHistory,
+      pendingEvolutionEvent,
+      dismissEvolutionEvent,
       petProgressMap,
       xpTransactions,
       progressionError,
@@ -296,6 +337,9 @@ export function AppProvider({ children }) {
       collectionError,
       pendingUnlockEvent,
       dismissUnlockEvent,
+      evolutionHistory,
+      pendingEvolutionEvent,
+      dismissEvolutionEvent,
       petProgressMap,
       xpTransactions,
       progressionError,

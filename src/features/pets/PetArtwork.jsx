@@ -10,8 +10,9 @@ import {
   Star,
   Wind,
 } from 'lucide-react'
-import { PET_RARITIES } from './petCatalogue.js'
 import { cn } from '../../utils/cn.js'
+import { resolvePetStageArtwork } from './petArtworkResolver.js'
+import { PET_RARITIES } from './petCatalogue.js'
 
 const SPECIES_ICONS = {
   cat: Cat,
@@ -38,31 +39,45 @@ const ICON_SIZE_CLASSES = {
   lg: 'h-11 w-11',
 }
 
+const STAGE_RING_OPACITY = {
+  1: 'opacity-25',
+  2: 'opacity-40',
+  3: 'opacity-55',
+  4: 'opacity-75',
+  5: 'opacity-95',
+}
+
 /**
- * Consistent dark-fantasy emblem placeholder for pet species artwork.
- * Can be replaced with final SVG/PNG illustrations via `pet.image` later.
+ * Consistent stage-aware dark-fantasy emblem placeholder for pet species artwork.
+ * Uses `resolvePetStageArtwork` so final SVG/PNG assets in public/pets/<species>/<stage>/
+ * can drop in cleanly.
  */
-export function PetArtwork({ pet, size = 'md', className }) {
+export function PetArtwork({ pet, stage = 'baby', size = 'md', className }) {
   const Icon = SPECIES_ICONS[pet.id] ?? Sparkles
   const isMythical = pet.rarity === PET_RARITIES.MYTHICAL
+  const stageMeta = resolvePetStageArtwork(pet.id, stage)
 
   return (
     <div
+      data-artwork-path={stageMeta.artworkPath}
+      data-stage={stageMeta.stageId}
       className={cn(
         'relative flex shrink-0 items-center justify-center border bg-bg-secondary transition-colors duration-200',
         isMythical
           ? 'border-accent-secondary/35 text-accent-secondary-soft'
           : 'border-accent-primary/35 text-accent-primary-soft',
+        stageMeta.stageOrder >= 4 && 'ring-1 ring-inset ring-accent-secondary/30',
         SIZE_CLASSES[size] ?? SIZE_CLASSES.md,
         className,
       )}
-      aria-label={`${pet.name} companion artwork`}
+      aria-label={`${pet.name} (${stageMeta.stageLabel}) companion artwork`}
     >
       <div
         aria-hidden="true"
         className={cn(
-          'absolute inset-1.5 rounded-[inherit] border opacity-35',
-          isMythical ? 'border-accent-secondary/50' : 'border-accent-primary/50',
+          'absolute inset-1.5 rounded-[inherit] border',
+          isMythical ? 'border-accent-secondary/60' : 'border-accent-primary/60',
+          STAGE_RING_OPACITY[stageMeta.stageOrder] ?? STAGE_RING_OPACITY[1],
         )}
       />
       <Icon
