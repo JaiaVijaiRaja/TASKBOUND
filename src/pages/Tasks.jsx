@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Sparkles } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { DeleteConfirmationModal } from '../features/tasks/DeleteConfirmationModal.jsx'
 import { TaskFilters } from '../features/tasks/TaskFilters.jsx'
@@ -22,6 +22,8 @@ export function Tasks() {
   const {
     tasks,
     taskError,
+    progressionError,
+    lastXpReward,
     createTask,
     updateTask,
     deleteTask,
@@ -78,13 +80,25 @@ export function Tasks() {
     <div className="space-y-6">
       <TaskPageHeader onAddTask={handleOpenCreate} />
 
-      {taskError && (
+      {(taskError || progressionError) && (
         <div
           role="alert"
           className="flex items-center gap-2.5 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-xs text-error"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{taskError}</span>
+          <span>{taskError || progressionError}</span>
+        </div>
+      )}
+
+      {lastXpReward && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-accent-primary/30 bg-accent-primary/10 px-4 py-2.5 text-xs font-medium text-accent-primary-soft"
+        >
+          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            +{lastXpReward.amount} XP awarded to {lastXpReward.petName}.
+          </span>
         </div>
       )}
 

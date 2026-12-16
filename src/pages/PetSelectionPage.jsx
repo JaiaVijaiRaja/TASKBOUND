@@ -17,7 +17,7 @@ import { useApp } from '../hooks/useApp.js'
 export function PetSelectionPage() {
   useDocumentTitle('Choose Your First Pet')
   const navigate = useNavigate()
-  const { setActivePet } = useApp()
+  const { selectActivePet } = useApp()
 
   const [selectedPetId, setSelectedPetId] = useState(PET_CATALOGUE[0].id)
   const [customName, setCustomName] = useState('')
@@ -55,12 +55,10 @@ export function PetSelectionPage() {
   }
 
   const handleConfirmCompanion = () => {
-    setActivePet({
+    selectActivePet({
       petId: selectedPet.id,
       customName: customName.trim(),
       stage: selectedPet.initialStage,
-      currentXp: 0,
-      nextEvolutionXp: 250,
     })
     setIsConfirmOpen(false)
     navigate(ROUTES.DASHBOARD)

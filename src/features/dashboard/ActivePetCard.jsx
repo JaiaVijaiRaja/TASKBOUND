@@ -8,11 +8,13 @@ import { ProgressBar } from '../../components/ui/ProgressBar.jsx'
 import { ROUTES } from '../../constants/app.js'
 import { PetArtwork } from '../pets/PetArtwork.jsx'
 import { PET_CATALOGUE, PET_RARITIES } from '../pets/petCatalogue.js'
+import { EVOLUTION_PLACEHOLDER_THRESHOLD } from '../progression/xpConstants.js'
 
 /**
- * Visual centerpiece displaying the user's active companion or a prompt to select one.
+ * Visual centerpiece displaying the user's active companion, real XP balance,
+ * subtle reward feedback, and placeholder evolution progress.
  */
-export function ActivePetCard({ activePet }) {
+export function ActivePetCard({ activePet, lastXpReward, taskXpTotal = 0 }) {
   const navigate = useNavigate()
   const petSpecies = activePet
     ? PET_CATALOGUE.find((item) => item.id === activePet.petId)
@@ -27,7 +29,7 @@ export function ActivePetCard({ activePet }) {
         <EmptyState
           icon={Sparkles}
           title="No active companion selected"
-          description="Choose your first pet to accompany you and track progression alongside your daily tasks."
+          description="Choose your first pet to accompany you and earn XP from completed tasks."
           action={
             <PrimaryButton
               size="sm"
@@ -44,16 +46,26 @@ export function ActivePetCard({ activePet }) {
 
   const isMythical = petSpecies.rarity === PET_RARITIES.MYTHICAL
   const currentXp = activePet.currentXp ?? 0
-  const nextEvolutionXp = activePet.nextEvolutionXp ?? 250
+  const showRewardFeedback = lastXpReward?.petId === activePet.petId
 
   return (
     <Card
       title="Active Companion"
-      description="Companion status and evolution progress."
+      description="Companion status and earned XP."
       headerAction={
-        <Badge variant={isMythical ? 'secondary' : 'primary'}>
-          {petSpecies.rarity}
-        </Badge>
+        <div className="flex items-center gap-2">
+          {showRewardFeedback && (
+            <Badge
+              variant="success"
+              className="animate-pulse"
+            >
+              +{lastXpReward.amount} XP
+            </Badge>
+          )}
+          <Badge variant={isMythical ? 'secondary' : 'primary'}>
+            {petSpecies.rarity}
+          </Badge>
+        </div>
       }
       interactive
     >
@@ -70,19 +82,22 @@ export function ActivePetCard({ activePet }) {
             <p className="text-xs text-text-secondary">
               {petSpecies.name} · Stage: {activePet.stage}
             </p>
+            <p className="text-xs font-medium text-accent-primary-soft">
+              {currentXp} XP total ({taskXpTotal} XP from tasks)
+            </p>
           </div>
         </div>
 
         <div className="space-y-2">
           <ProgressBar
-            label="Evolution Progress (Preview)"
+            label="Next Evolution (Placeholder)"
             value={currentXp}
-            max={nextEvolutionXp}
-            valueText={`${currentXp} / ${nextEvolutionXp} XP`}
+            max={EVOLUTION_PLACEHOLDER_THRESHOLD}
+            valueText={`${currentXp} / ${EVOLUTION_PLACEHOLDER_THRESHOLD} XP`}
             variant={isMythical ? 'secondary' : 'primary'}
           />
           <p className="text-xs text-text-muted">
-            Next stage unlocks at {nextEvolutionXp} XP.
+            Current XP is real; evolution threshold is a placeholder until evolution is unlocked.
           </p>
         </div>
       </div>
