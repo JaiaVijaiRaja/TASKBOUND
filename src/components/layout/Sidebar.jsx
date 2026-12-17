@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth.js'
 import { cn } from '../../utils/cn.js'
 import { BrandMark } from '../common/BrandMark.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
+import { HangingBulbToggle } from './HangingBulbToggle.jsx'
 import { NavigationItem } from './NavigationItem.jsx'
 
 /**
@@ -19,9 +20,12 @@ export function SidebarContent({ onNavigate, headerAction }) {
 
   return (
     <div className="flex h-full flex-col bg-bg-secondary">
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-5">
+      <div className="relative flex h-16 shrink-0 items-center justify-between overflow-hidden border-b border-border-subtle px-5">
         <BrandMark />
-        {headerAction}
+        <div className="flex items-center gap-2 self-stretch">
+          <HangingBulbToggle />
+          {headerAction}
+        </div>
       </div>
 
       <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">

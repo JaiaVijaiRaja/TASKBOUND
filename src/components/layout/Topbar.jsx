@@ -17,15 +17,9 @@ export function Topbar({ title, onOpenMobileNav, isSidebarCollapsed = false }) {
   const navigate = useNavigate()
   const { profile } = useApp()
   const { signOut } = useAuth()
-  const { resolvedTheme, setTheme, cycleTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
-
-  const ThemeIcon = resolvedTheme === THEMES.LIGHT ? Sun : Moon
-  const themeLabel =
-    resolvedTheme === THEMES.LIGHT
-      ? 'Switch to Dark mode'
-      : 'Switch to Light mode'
 
   useEffect(() => {
     if (!menuOpen) return undefined
@@ -67,15 +61,6 @@ export function Topbar({ title, onOpenMobileNav, isSidebarCollapsed = false }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <IconButton
-          icon={ThemeIcon}
-          label={themeLabel}
-          title={themeLabel}
-          variant="subtle"
-          size="md"
-          onClick={cycleTheme}
-        />
-
         <div ref={menuRef} className="relative">
           <button
             type="button"
