@@ -87,14 +87,14 @@ export function OnboardingPage() {
             <PrimaryButton
               leftIcon={Sparkles}
               onClick={handleChooseFirstPet}
-              className="w-full sm:w-auto"
+              className="w-full bg-gradient-to-r from-sky-500 via-blue-500 to-violet-500 font-semibold shadow-lg shadow-blue-500/20 hover:from-sky-400 hover:via-blue-400 hover:to-violet-400 sm:w-auto"
             >
               Choose Your First Pet
             </PrimaryButton>
           ) : (
             <PrimaryButton
               onClick={handleContinue}
-              className="w-full sm:w-auto"
+              className="w-full bg-gradient-to-r from-sky-500 via-blue-500 to-violet-500 font-semibold shadow-lg shadow-blue-500/20 hover:from-sky-400 hover:via-blue-400 hover:to-violet-400 sm:w-auto"
             >
               <span className="inline-flex items-center gap-2">
                 <span>Continue</span>

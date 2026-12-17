@@ -17,6 +17,7 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage.jsx'
 import { LoginPage } from './pages/auth/LoginPage.jsx'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage.jsx'
 import { SignUpPage } from './pages/auth/SignUpPage.jsx'
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage.jsx'
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
             <Route path={ROUTES.SIGNUP} element={<SignUpPage />} />
             <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
             <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
+            <Route path={ROUTES.VERIFY_EMAIL} element={<VerifyEmailPage />} />
 
             {/* Protected Application routes */}
             <Route element={<ProtectedRoute />}>

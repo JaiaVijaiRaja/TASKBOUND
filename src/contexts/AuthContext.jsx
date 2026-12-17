@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { authService } from '../features/authentication/authService.js'
+import { authService, isUserEmailVerified } from '../features/authentication/authService.js'
 import { isSupabaseConfigured } from '../services/supabaseClient.js'
 import { AuthContext } from './authContext.js'
 
@@ -50,6 +50,7 @@ export function AuthProvider({ children }) {
       session,
       user: session?.user ?? null,
       isAuthenticated: Boolean(session?.user),
+      isEmailVerified: isUserEmailVerified(session?.user),
       isLoading,
       authError,
       signOut,

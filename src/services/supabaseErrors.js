@@ -18,7 +18,13 @@ export function formatSupabaseError(
     return 'Invalid email or password.'
   }
   if (lower.includes('email not confirmed')) {
-    return 'Please confirm your email address before signing in.'
+    return 'Please confirm your email address before signing in. Check your inbox or request a new verification link.'
+  }
+  if (lower.includes('otp_expired') || lower.includes('expired') || lower.includes('invalid token')) {
+    return 'This verification link has expired or has already been used. Please request a new one.'
+  }
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'Too many email requests. Please wait a moment before trying again.'
   }
   if (lower.includes('user already registered')) {
     return 'An account with this email already exists.'

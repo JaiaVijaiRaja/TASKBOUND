@@ -5,9 +5,10 @@ import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.j
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import { DragonCompanion } from '../../features/authentication/components/DragonCompanion.jsx'
 import { useAuthCurtain } from '../../features/authentication/authCurtainContext.js'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
-import { authService } from '../../features/authentication/authService.js'
+import { authService, buildEmailRedirectUrl } from '../../features/authentication/authService.js'
 import { validateSignUpForm } from '../../features/authentication/authValidation.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 
@@ -55,10 +56,15 @@ export function SignUpPage() {
         fullName: form.fullName,
         email: form.email,
         password: form.password,
+        emailRedirectTo: buildEmailRedirectUrl(),
       })
       setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
-      if (result.ok && result.session) {
+      if (result.ok && result.session && !result.needsEmailConfirmation) {
         navigate(ROUTES.ONBOARDING, { replace: true })
+      } else if (result.ok && result.needsEmailConfirmation) {
+        navigate(ROUTES.VERIFY_EMAIL, {
+          state: { email: form.email.trim(), pendingVerification: true },
+        })
       }
     } finally {
       setIsSubmitting(false)
@@ -66,7 +72,9 @@ export function SignUpPage() {
   }
 
   return (
-    <AuthLayout
+    <>
+      <DragonCompanion />
+      <AuthLayout
       title="Create your"
       accentTitle="account"
       subtitle="Begin tracking daily quests and evolving your companion."
@@ -157,5 +165,6 @@ export function SignUpPage() {
         </PrimaryButton>
       </form>
     </AuthLayout>
+    </>
   )
 }

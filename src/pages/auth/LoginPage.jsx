@@ -5,6 +5,7 @@ import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.j
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import { DragonCompanion } from '../../features/authentication/components/DragonCompanion.jsx'
 import { useAuthCurtain } from '../../features/authentication/authCurtainContext.js'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
 import { authService } from '../../features/authentication/authService.js'
@@ -63,7 +64,9 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout
+    <>
+      <DragonCompanion />
+      <AuthLayout
       title="Welcome"
       accentTitle="back"
       subtitle="Sign in to continue your quests and companion progress."
@@ -135,5 +138,6 @@ export function LoginPage() {
         </PrimaryButton>
       </form>
     </AuthLayout>
+    </>
   )
 }

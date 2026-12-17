@@ -1,6 +1,6 @@
 import { CheckSquare, Sparkles, Zap } from 'lucide-react'
-import { HOW_IT_WORKS_ITEMS } from './onboardingConstants.js'
 import { cn } from '../../utils/cn.js'
+import { HOW_IT_WORKS_ITEMS } from './onboardingConstants.js'
 
 const ICON_MAP = {
   CheckSquare,
@@ -9,9 +9,21 @@ const ICON_MAP = {
 }
 
 const ACCENT_CLASSES = {
-  primary: 'border-accent-primary/30 bg-accent-primary/10 text-accent-primary-soft',
-  secondary: 'border-accent-secondary/30 bg-accent-secondary/10 text-accent-secondary-soft',
-  success: 'border-success/30 bg-success/10 text-success',
+  primary: 'border-sky-400/40 bg-sky-500/15 text-sky-300',
+  secondary: 'border-violet-400/40 bg-violet-500/15 text-violet-300',
+  success: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300',
+}
+
+const CARD_TOP_BORDER = {
+  primary: 'hover:border-sky-400/40',
+  secondary: 'hover:border-violet-400/40',
+  success: 'hover:border-emerald-400/40',
+}
+
+const TITLE_ACCENT = {
+  primary: 'text-sky-200',
+  secondary: 'text-violet-200',
+  success: 'text-emerald-200',
 }
 
 /**
@@ -21,8 +33,14 @@ export function StepHowItWorks() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="type-page-heading">How TASKBOUND Works</h1>
-        <p className="type-body">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+          How{' '}
+          <span className="bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+            TASKBOUND
+          </span>{' '}
+          Works
+        </h1>
+        <p className="text-sm leading-relaxed text-slate-200">
           Three connected pillars turn everyday consistency into steady RPG
           progression.
         </p>
@@ -34,7 +52,10 @@ export function StepHowItWorks() {
           return (
             <div
               key={item.key}
-              className="flex flex-col justify-between rounded-xl border border-border-subtle bg-bg-secondary/70 p-4"
+              className={cn(
+                'flex flex-col justify-between rounded-xl border border-white/15 bg-[#070d1d]/55 p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl transition-colors duration-200',
+                CARD_TOP_BORDER[item.accent] ?? CARD_TOP_BORDER.primary,
+              )}
             >
               <div className="space-y-3">
                 <div
@@ -46,15 +67,20 @@ export function StepHowItWorks() {
                   {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
                 </div>
                 <div className="space-y-1">
-                  <h2 className="text-sm font-semibold text-text-primary">
+                  <h2
+                    className={cn(
+                      'font-display text-sm font-semibold',
+                      TITLE_ACCENT[item.accent] ?? TITLE_ACCENT.primary,
+                    )}
+                  >
                     {item.title}
                   </h2>
-                  <p className="text-xs font-medium text-text-secondary">
+                  <p className="text-xs font-medium text-slate-100">
                     {item.description}
                   </p>
                 </div>
               </div>
-              <p className="mt-3 border-t border-border-subtle pt-3 text-xs leading-relaxed text-text-muted">
+              <p className="mt-3 border-t border-white/15 pt-3 text-xs leading-relaxed text-slate-300">
                 {item.detail}
               </p>
             </div>
