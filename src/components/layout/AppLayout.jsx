@@ -12,6 +12,7 @@ import { SecondaryButton } from '../ui/SecondaryButton.jsx'
 import { MobileNavigation } from './MobileNavigation.jsx'
 import { Sidebar } from './Sidebar.jsx'
 import { SpiderThreadController } from './SpiderThreadController.jsx'
+import { ThemeTransitionOverlay } from './ThemeTransitionOverlay.jsx'
 import { Topbar } from './Topbar.jsx'
 
 /**
@@ -137,6 +138,8 @@ export function AppLayout() {
         evolutionEvent={pendingEvolutionEvent}
         onClose={dismissEvolutionEvent}
       />
+
+      <ThemeTransitionOverlay />
     </div>
   )
 }

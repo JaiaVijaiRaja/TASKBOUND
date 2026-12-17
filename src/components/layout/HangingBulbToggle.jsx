@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { THEMES } from '../../features/settings/settingsConstants.js'
 import { useTheme } from '../../hooks/useTheme.js'
 import { cn } from '../../utils/cn.js'
@@ -8,13 +8,28 @@ import { cn } from '../../utils/cn.js'
  * Light mode = warm illuminated bulb ON; Dark mode = muted grey bulb OFF.
  */
 export function HangingBulbToggle() {
-  const { resolvedTheme, cycleTheme } = useTheme()
+  const {
+    resolvedTheme,
+    isTransitioning,
+    triggerBulbTransition,
+  } = useTheme()
   const isLight = resolvedTheme === THEMES.LIGHT
   const [isSwinging, setIsSwinging] = useState(false)
+  const buttonRef = useRef(null)
 
   const handleToggle = () => {
+    if (isTransitioning) return
     setIsSwinging(true)
-    cycleTheme()
+
+    const rect = buttonRef.current?.getBoundingClientRect()
+    const origin = rect
+      ? {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height * 0.72,
+        }
+      : undefined
+
+    triggerBulbTransition(origin)
     window.setTimeout(() => setIsSwinging(false), 650)
   }
 
@@ -33,14 +48,16 @@ export function HangingBulbToggle() {
       />
 
       <button
+        ref={buttonRef}
         type="button"
         onClick={handleToggle}
+        disabled={isTransitioning}
         aria-label={label}
         aria-pressed={isLight}
         title={label}
         className={cn(
           'bulb-idle-sway group relative flex flex-col items-center origin-top px-1.5 pb-1',
-          'cursor-pointer rounded-b-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft',
+          'cursor-pointer rounded-b-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft disabled:cursor-wait',
           isSwinging && 'bulb-toggle-swing',
         )}
       >
