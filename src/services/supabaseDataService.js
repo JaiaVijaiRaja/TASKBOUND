@@ -20,13 +20,15 @@ function mapTaskFromDb(row) {
 
 function mapOwnedPetFromDb(row) {
   const species = PET_CATALOGUE.find((s) => s.id === row.species_id)
+  const currentXp = row.current_xp ?? 0
   return {
     id: row.id,
     speciesId: row.species_id,
     customName: row.custom_name,
     rarity: species?.rarity ?? 'Normal',
     stage: row.current_stage,
-    currentXp: row.current_xp ?? 0,
+    currentXp,
+    lifetimeXp: row.lifetime_xp ?? currentXp,
     unlockedAt: row.unlocked_at,
     unlockSource: row.unlock_source ?? 'starter',
     isActive: Boolean(row.is_active),

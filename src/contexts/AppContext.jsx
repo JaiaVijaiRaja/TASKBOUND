@@ -884,11 +884,20 @@ export function AppProvider({ children }) {
               continue
             }
 
-            await supabaseDataService.recordPetUnlock(user.id, {
-              ownedPetId: unlockedPet.id,
-              milestoneId: milestone.id,
-              status: 'pet_unlocked',
-            })
+            const { error: unlockHistErr } = await supabaseDataService.recordPetUnlock(
+              user.id,
+              {
+                ownedPetId: unlockedPet.id,
+                milestoneId: milestone.id,
+                status: 'pet_unlocked',
+              },
+            )
+            if (unlockHistErr) {
+              setCollectionError(unlockHistErr)
+              setSyncError(unlockHistErr)
+              setSyncStatus('error')
+              continue
+            }
 
             latestCollectionState = {
               ...latestCollectionState,
@@ -907,6 +916,7 @@ export function AppProvider({ children }) {
               id: unlockedPet.id,
               milestone,
               pet: unlockedPet,
+              species: chosen,
               status: 'pet_unlocked',
             })
           }
