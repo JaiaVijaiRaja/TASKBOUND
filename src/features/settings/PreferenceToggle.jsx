@@ -41,7 +41,7 @@ export function PreferenceToggle({
         <span
           aria-hidden="true"
           className={cn(
-            'pointer-events-none inline-block h-5 w-5 translate-y-[1px] rounded-full bg-text-primary transition-transform duration-150',
+            'pointer-events-none inline-block h-5 w-5 translate-y-[1px] rounded-full bg-white shadow-xs transition-transform duration-150',
             checked ? 'translate-x-5' : 'translate-x-0.5',
           )}
         />

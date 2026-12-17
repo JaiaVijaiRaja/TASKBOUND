@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authService, isUserEmailVerified } from '../features/authentication/authService.js'
 import { isSupabaseConfigured } from '../services/supabaseClient.js'
+import { clearUserLocalCaches } from '../services/userCacheManager.js'
 import { AuthContext } from './authContext.js'
 
 /**
@@ -39,6 +40,7 @@ export function AuthProvider({ children }) {
       setAuthError(result.error)
       return result
     }
+    clearUserLocalCaches()
     setSession(null)
     setAuthError(null)
     return result

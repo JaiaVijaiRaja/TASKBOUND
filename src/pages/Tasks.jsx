@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, Sparkles } from 'lucide-react'
+import { AlertCircle, Plus, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { PrimaryButton } from '../components/ui/PrimaryButton.jsx'
 import { DeleteConfirmationModal } from '../features/tasks/DeleteConfirmationModal.jsx'
 import { TaskFilters } from '../features/tasks/TaskFilters.jsx'
 import { TaskForm } from '../features/tasks/TaskForm.jsx'
@@ -8,13 +9,17 @@ import { TaskList } from '../features/tasks/TaskList.jsx'
 import { TaskPageHeader } from '../features/tasks/TaskPageHeader.jsx'
 import { TaskSorting } from '../features/tasks/TaskSorting.jsx'
 import { TaskSummary } from '../features/tasks/TaskSummary.jsx'
-import { TASK_FILTERS, TASK_SORT_OPTIONS } from '../features/tasks/taskConstants.js'
+import {
+  TASK_FILTERS,
+  TASK_PRIORITIES,
+  TASK_SORT_OPTIONS,
+} from '../features/tasks/taskConstants.js'
 import { filterTasks, getTaskSummary, sortTasks } from '../features/tasks/taskUtils.js'
 import { useApp } from '../hooks/useApp.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 /**
- * Full task management workspace supporting create, edit, delete, complete, filter, and sort.
+ * Full task management workspace supporting create, edit, delete, complete, search, filter, and sort.
  */
 export function Tasks() {
   useDocumentTitle('My Tasks')
@@ -23,7 +28,6 @@ export function Tasks() {
     tasks,
     taskError,
     progressionError,
-    lastXpReward,
     createTask,
     updateTask,
     deleteTask,
@@ -32,6 +36,8 @@ export function Tasks() {
 
   const [activeFilter, setActiveFilter] = useState(TASK_FILTERS.ALL)
   const [sortBy, setSortBy] = useState(TASK_SORT_OPTIONS.DUE_DATE)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [quickTitle, setQuickTitle] = useState('')
   const [isFormOpen, setIsFormOpen] = useState(() => searchParams.get('new') === '1')
   const [editingTask, setEditingTask] = useState(null)
   const [taskToDelete, setTaskToDelete] = useState(null)
@@ -48,8 +54,32 @@ export function Tasks() {
 
   const visibleTasks = useMemo(() => {
     const filtered = filterTasks(tasks, activeFilter)
-    return sortTasks(filtered, sortBy)
-  }, [tasks, activeFilter, sortBy])
+    const normalizedQuery = searchQuery.trim().toLowerCase()
+    const searched = normalizedQuery
+      ? filtered.filter(
+          (task) =>
+            task.title?.toLowerCase().includes(normalizedQuery) ||
+            task.description?.toLowerCase().includes(normalizedQuery),
+        )
+      : filtered
+    return sortTasks(searched, sortBy)
+  }, [tasks, activeFilter, searchQuery, sortBy])
+
+  const handleQuickAdd = (event) => {
+    event.preventDefault()
+    const trimmed = quickTitle.trim()
+    if (!trimmed) return
+    const result = createTask({
+      title: trimmed,
+      description: '',
+      priority: TASK_PRIORITIES.MEDIUM,
+      dueDate: '',
+      dueTime: '',
+    })
+    if (!result?.error) {
+      setQuickTitle('')
+    }
+  }
 
   const handleOpenCreate = () => {
     setEditingTask(null)
@@ -90,19 +120,54 @@ export function Tasks() {
         </div>
       )}
 
-      {lastXpReward && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-lg border border-accent-primary/30 bg-accent-primary/10 px-4 py-2.5 text-xs font-medium text-accent-primary-soft"
-        >
-          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            +{lastXpReward.amount} XP awarded to {lastXpReward.petName}.
-          </span>
-        </div>
-      )}
-
       <TaskSummary summary={summary} />
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <form onSubmit={handleQuickAdd} className="flex gap-2 lg:col-span-7">
+          <input
+            type="text"
+            value={quickTitle}
+            onChange={(event) => setQuickTitle(event.target.value)}
+            placeholder="Quick add a task..."
+            aria-label="Quick add a task"
+            maxLength={120}
+            className="h-10 flex-1 rounded-lg border border-border-subtle bg-bg-card px-3.5 text-sm text-text-primary placeholder:text-text-muted transition-colors focus:border-accent-primary focus:outline-none focus:ring-2 focus:ring-accent-primary-soft"
+          />
+          <PrimaryButton
+            type="submit"
+            size="md"
+            leftIcon={Plus}
+            disabled={!quickTitle.trim()}
+          >
+            Quick Add
+          </PrimaryButton>
+        </form>
+
+        <div className="relative lg:col-span-5">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search tasks..."
+            aria-label="Search tasks"
+            className="h-10 w-full rounded-lg border border-border-subtle bg-bg-card pl-9 pr-9 text-sm text-text-primary placeholder:text-text-muted transition-colors focus:border-accent-primary focus:outline-none focus:ring-2 focus:ring-accent-primary-soft"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted hover:text-text-primary"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <TaskFilters

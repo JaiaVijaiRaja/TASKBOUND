@@ -24,9 +24,8 @@ export const ROUTES = {
 }
 
 export const NAV_ITEMS = [
-  { label: 'Dashboard', path: ROUTES.DASHBOARD, icon: 'LayoutDashboard' },
-  { label: 'My Tasks', path: ROUTES.TASKS, icon: 'CheckSquare' },
-  { label: 'My Pets', path: ROUTES.PETS, icon: 'Sparkles' },
-  { label: 'Statistics', path: ROUTES.STATISTICS, icon: 'BarChart3' },
+  { label: 'My Tasks', path: ROUTES.TASKS, icon: 'ListChecks' },
+  { label: 'My Pets', path: ROUTES.PETS, icon: 'PawPrint' },
+  { label: 'Statistics', path: ROUTES.STATISTICS, icon: 'ChartNoAxesCombined' },
   { label: 'Settings', path: ROUTES.SETTINGS, icon: 'Settings' },
 ]

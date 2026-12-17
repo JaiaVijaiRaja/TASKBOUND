@@ -1,18 +1,11 @@
-import {
-  BarChart3,
-  CheckSquare,
-  LayoutDashboard,
-  Settings,
-  Sparkles,
-} from 'lucide-react'
+import { ChartNoAxesCombined, ListChecks, PawPrint, Settings } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { cn } from '../../utils/cn.js'
 
 const ICON_MAP = {
-  LayoutDashboard,
-  CheckSquare,
-  Sparkles,
-  BarChart3,
+  ListChecks,
+  PawPrint,
+  ChartNoAxesCombined,
   Settings,
 }
 

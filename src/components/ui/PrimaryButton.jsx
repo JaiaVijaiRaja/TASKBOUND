@@ -27,7 +27,7 @@ export function PrimaryButton({
       type={type}
       disabled={isDisabled}
       className={cn(
-        'type-button inline-flex items-center justify-center gap-2 rounded-lg bg-accent-primary text-text-primary transition-colors duration-150',
+        'type-button inline-flex items-center justify-center gap-2 rounded-lg bg-accent-primary text-white transition-colors duration-150',
         'hover:bg-accent-primary-hover',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
         'disabled:cursor-not-allowed disabled:opacity-50',

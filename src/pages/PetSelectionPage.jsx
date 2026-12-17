@@ -64,14 +64,19 @@ export function PetSelectionPage() {
     setIsConfirmOpen(true)
   }
 
-  const handleConfirmCompanion = () => {
-    selectActivePet({
+  const handleConfirmCompanion = async () => {
+    const result = await selectActivePet({
       petId: selectedPet.id,
       customName: customName.trim(),
       stage: selectedPet.initialStage,
     })
+    if (result?.error) {
+      setNameError(result.error)
+      setIsConfirmOpen(false)
+      return
+    }
     setIsConfirmOpen(false)
-    navigate(ROUTES.DASHBOARD)
+    navigate(ROUTES.TASKS)
   }
 
   return (

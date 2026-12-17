@@ -42,7 +42,7 @@ export function Checkbox({
             'flex h-4.5 w-4.5 items-center justify-center rounded border transition-colors duration-150',
             'peer-focus-visible:ring-2 peer-focus-visible:ring-accent-primary-soft peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-bg-primary',
             checked
-              ? 'border-accent-primary bg-accent-primary text-text-primary'
+              ? 'border-accent-primary bg-accent-primary text-white'
               : 'border-border-strong bg-bg-secondary group-hover:border-accent-primary-soft/60',
           )}
         >

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Card } from '../components/ui/Card.jsx'
-import { XpHistoryCard } from '../features/progression/XpHistoryCard.jsx'
 import { DateRangeSelector } from '../features/statistics/DateRangeSelector.jsx'
 import { DistributionList } from '../features/statistics/DistributionList.jsx'
 import { MonthlyActivityCalendar } from '../features/statistics/MonthlyActivityCalendar.jsx'
@@ -62,7 +61,7 @@ export function Statistics() {
     ],
   )
 
-  const { taskAnalytics, xpAnalytics, petAnalytics } = analytics
+  const { taskAnalytics } = analytics
 
   return (
     <div className="space-y-8">
@@ -70,7 +69,7 @@ export function Statistics() {
         <div className="space-y-1.5">
           <h2 className="type-page-heading">Statistics</h2>
           <p className="type-body">
-            Productivity trends, completion rates, companion XP, and streak
+            Productivity trends, completion rates, priority breakdown, and daily
             consistency.
           </p>
         </div>
@@ -101,7 +100,7 @@ export function Statistics() {
                     className={cn(
                       'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                       trendMode === mode.key
-                        ? 'bg-accent-primary text-text-primary'
+                        ? 'bg-accent-primary text-white'
                         : 'text-text-secondary hover:text-text-primary',
                     )}
                   >
@@ -142,70 +141,13 @@ export function Statistics() {
         </div>
       </div>
 
-      {/* Activity Calendar & XP Analytics */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <MonthlyActivityCalendar
-            streakState={streakState}
-            currentStreak={effectiveCurrentStreak}
-            firstDayOfWeek={settings?.firstDayOfWeek}
-            timeZone={timeZone}
-          />
-        </div>
-
-        <div className="space-y-6 lg:col-span-6">
-          <Card
-            title="XP Distribution by Pet"
-            description={`Current balance: ${xpAnalytics.totalLifetimeBalance} XP · Historical transactions: ${xpAnalytics.totalHistoricalTxXp} XP`}
-          >
-            <SimpleBarChart
-              data={xpAnalytics.xpByPet}
-              accent="secondary"
-              unit=" XP"
-              emptyTitle="No companion XP recorded"
-              emptyDescription="Select a companion and complete tasks to track XP distribution."
-            />
-          </Card>
-
-          <XpHistoryCard transactions={xpAnalytics.periodTransactions} />
-        </div>
-      </div>
-
-      {/* Pet Collection Analytics */}
-      <Card
-        title="Pet Collection Analytics"
-        description={`Highest stage reached: ${petAnalytics.highestStage} · Active companion: ${petAnalytics.activePet ? petAnalytics.activePet.customName : 'None'}`}
-      >
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-          <div className="grid grid-cols-3 gap-3 md:col-span-5">
-            <div className="rounded-lg border border-border-subtle bg-bg-secondary/50 p-3.5">
-              <p className="text-xs text-text-muted">Total Owned</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-text-primary">
-                {petAnalytics.totalOwned}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border-subtle bg-bg-secondary/50 p-3.5">
-              <p className="text-xs text-text-muted">Normal</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-accent-primary-soft">
-                {petAnalytics.normalCount}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border-subtle bg-bg-secondary/50 p-3.5">
-              <p className="text-xs text-text-muted">Mythical</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-accent-secondary-soft">
-                {petAnalytics.mythicalCount}
-              </p>
-            </div>
-          </div>
-
-          <div className="md:col-span-7">
-            <DistributionList
-              items={petAnalytics.byStage}
-              total={petAnalytics.totalOwned}
-            />
-          </div>
-        </div>
-      </Card>
+      {/* Activity Calendar */}
+      <MonthlyActivityCalendar
+        streakState={streakState}
+        currentStreak={effectiveCurrentStreak}
+        firstDayOfWeek={settings?.firstDayOfWeek}
+        timeZone={timeZone}
+      />
     </div>
   )
 }

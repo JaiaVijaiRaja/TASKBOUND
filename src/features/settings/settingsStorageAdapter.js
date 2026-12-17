@@ -2,6 +2,7 @@ import {
   ACCENT_OPTIONS,
   DATE_FORMAT_OPTIONS,
   FIRST_DAY_OPTIONS,
+  THEME_OPTIONS,
   getDefaultSettings,
 } from './settingsConstants.js'
 
@@ -11,6 +12,7 @@ import {
  */
 const SETTINGS_STORAGE_KEY = 'taskbound_settings_v1'
 
+const VALID_THEMES = new Set(THEME_OPTIONS.map((o) => o.value))
 const VALID_ACCENTS = new Set(ACCENT_OPTIONS.map((o) => o.value))
 const VALID_DATE_FORMATS = new Set(DATE_FORMAT_OPTIONS.map((o) => o.value))
 const VALID_FIRST_DAYS = new Set(FIRST_DAY_OPTIONS.map((o) => o.value))
@@ -41,8 +43,12 @@ export function loadSettingsState() {
 
     return {
       settings: {
-        theme: 'dark',
+        theme: VALID_THEMES.has(parsed.theme) ? parsed.theme : defaults.theme,
         accent: VALID_ACCENTS.has(parsed.accent) ? parsed.accent : defaults.accent,
+        sidebarCollapsed:
+          typeof parsed.sidebarCollapsed === 'boolean'
+            ? parsed.sidebarCollapsed
+            : defaults.sidebarCollapsed,
         notifications: {
           taskReminders:
             typeof rawNotifs.taskReminders === 'boolean'

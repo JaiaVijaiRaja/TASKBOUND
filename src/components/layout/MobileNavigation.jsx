@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
+import { cn } from '../../utils/cn.js'
 import { IconButton } from '../ui/IconButton.jsx'
 import { SidebarContent } from './Sidebar.jsx'
 
 /**
- * Collapsible slide-over navigation drawer for mobile and tablet viewports.
+ * Collapsible slide-over navigation drawer for mobile viewports.
  */
 export function MobileNavigation({ isOpen, onClose }) {
   useEffect(() => {
@@ -20,10 +21,15 @@ export function MobileNavigation({ isOpen, onClose }) {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
 
-  if (!isOpen) return null
-
   return (
-    <div className="fixed inset-0 z-50 flex lg:hidden" role="presentation">
+    <div
+      aria-hidden={!isOpen}
+      className={cn(
+        'fixed inset-0 z-50 flex md:hidden transition-opacity duration-300 motion-reduce:transition-none',
+        isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
+      )}
+      role="presentation"
+    >
       <div
         className="fixed inset-0 bg-bg-primary/80 backdrop-blur-xs"
         onClick={onClose}
@@ -34,7 +40,11 @@ export function MobileNavigation({ isOpen, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
-        className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-border-subtle bg-bg-secondary shadow-xl shadow-black/40"
+        className={cn(
+          'relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-border-subtle bg-bg-secondary shadow-xl shadow-black/40',
+          'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+          isOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
       >
         <SidebarContent
           onNavigate={onClose}

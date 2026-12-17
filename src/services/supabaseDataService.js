@@ -33,6 +33,28 @@ function mapOwnedPetFromDb(row) {
   }
 }
 
+function mapUnlockHistoryFromDb(row) {
+  return {
+    id: row.id,
+    ownedPetId: row.owned_pet_id,
+    milestoneId: row.milestone_id,
+    status: row.status,
+    unlockedAt: row.unlocked_at,
+  }
+}
+
+function mapEvolutionFromDb(row) {
+  return {
+    id: row.id,
+    ownedPetId: row.owned_pet_id,
+    previousStage: row.previous_stage,
+    newStage: row.new_stage,
+    eventKey: row.event_key,
+    totalXp: row.total_xp,
+    evolvedAt: row.evolved_at,
+  }
+}
+
 /**
  * Centralized Supabase PostgreSQL data service.
  * All queries are scoped to the authenticated user and rely on RLS + atomic RPCs.
@@ -73,7 +95,10 @@ export const supabaseDataService = {
         evoRes.error
 
       if (firstError) {
-        return { data: null, error: formatSupabaseError(firstError) }
+        return {
+          data: null,
+          error: formatSupabaseError(firstError, { feature: 'app', operation: 'hydrate' }),
+        }
       }
 
       return {
@@ -109,14 +134,215 @@ export const supabaseDataService = {
             timestamp: tx.created_at,
           })),
           activeDates: (streakRes.data ?? []).map((s) => s.qualifying_date),
-          unlockHistory: unlockRes.data ?? [],
-          evolutionHistory: evoRes.data ?? [],
+          unlockHistory: (unlockRes.data ?? []).map(mapUnlockHistoryFromDb),
+          evolutionHistory: (evoRes.data ?? []).map(mapEvolutionFromDb),
         },
         error: null,
       }
     } catch (err) {
       return { data: null, error: formatSupabaseError(err) }
     }
+  },
+
+  async createTask(userId, payload) {
+    if (!supabase || !userId) return { task: null, error: null }
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert({
+        user_id: userId,
+        title: payload.title.trim(),
+        description: payload.description?.trim() ?? '',
+        priority: payload.priority ?? 'Medium',
+        due_date: payload.dueDate || null,
+        due_time: payload.dueTime || null,
+        status: 'pending',
+      })
+      .select()
+      .single()
+
+    return {
+      task: data ? mapTaskFromDb(data) : null,
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'create' }) : null,
+    }
+  },
+
+  async updateTask(userId, taskId, payload) {
+    if (!supabase || !userId) return { task: null, error: null }
+    const { data, error } = await supabase
+      .from('tasks')
+      .update({
+        title: payload.title.trim(),
+        description: payload.description?.trim() ?? '',
+        priority: payload.priority,
+        due_date: payload.dueDate || null,
+        due_time: payload.dueTime || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', taskId)
+      .eq('user_id', userId)
+      .select()
+      .single()
+
+    return {
+      task: data ? mapTaskFromDb(data) : null,
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'create' }) : null,
+    }
+  },
+
+  async setTaskStatus(userId, taskId, status, completedAt) {
+    if (!supabase || !userId) return { task: null, error: null }
+    const { data, error } = await supabase
+      .from('tasks')
+      .update({
+        status,
+        completed_at: completedAt,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', taskId)
+      .eq('user_id', userId)
+      .select()
+      .single()
+
+    return {
+      task: data ? mapTaskFromDb(data) : null,
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'create' }) : null,
+    }
+  },
+
+  async deleteTask(userId, taskId) {
+    if (!supabase || !userId) return { error: null }
+    const { error } = await supabase
+      .from('tasks')
+      .delete()
+      .eq('id', taskId)
+      .eq('user_id', userId)
+    return {
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+    }
+  },
+
+  async createStarterPet(userId, { speciesId, customName, stage = 'Baby' }) {
+    if (!supabase || !userId) return { pet: null, error: null }
+
+    const existing = await supabase
+      .from('owned_pets')
+      .select('*')
+      .eq('user_id', userId)
+      .order('unlocked_at', { ascending: true })
+      .limit(1)
+
+    if (existing.error) {
+      return { pet: null, error: formatSupabaseError(existing.error) }
+    }
+    if (existing.data && existing.data.length > 0) {
+      return { pet: mapOwnedPetFromDb(existing.data[0]), error: null }
+    }
+
+    const { data, error } = await supabase
+      .from('owned_pets')
+      .insert({
+        user_id: userId,
+        species_id: speciesId,
+        custom_name: customName.trim(),
+        current_xp: 0,
+        current_stage: stage,
+        unlock_source: 'starter',
+        is_active: true,
+      })
+      .select()
+      .single()
+
+    return {
+      pet: data ? mapOwnedPetFromDb(data) : null,
+      error: error ? formatSupabaseError(error) : null,
+    }
+  },
+
+  async createUnlockedPet(userId, { speciesId, customName, milestoneId }) {
+    if (!supabase || !userId) return { pet: null, error: null }
+    const { data, error } = await supabase
+      .from('owned_pets')
+      .insert({
+        user_id: userId,
+        species_id: speciesId,
+        custom_name: customName.trim(),
+        current_xp: 0,
+        current_stage: 'Baby',
+        unlock_source: `milestone:${milestoneId}`,
+        is_active: false,
+      })
+      .select()
+      .single()
+
+    return {
+      pet: data ? mapOwnedPetFromDb(data) : null,
+      error: error ? formatSupabaseError(error) : null,
+    }
+  },
+
+  async recordPetUnlock(userId, { ownedPetId, milestoneId, status = 'unlocked' }) {
+    if (!supabase || !userId) return { error: null }
+    const { error } = await supabase
+      .from('pet_unlock_history')
+      .upsert(
+        {
+          user_id: userId,
+          owned_pet_id: ownedPetId ?? null,
+          milestone_id: milestoneId,
+          status,
+        },
+        { onConflict: 'user_id,milestone_id', ignoreDuplicates: true },
+      )
+    return {
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+    }
+  },
+
+  async recordStreakDay(userId, { qualifyingDate, completionEventId }) {
+    if (!supabase || !userId) return { error: null }
+    const { error } = await supabase
+      .from('streak_history')
+      .upsert(
+        {
+          user_id: userId,
+          qualifying_date: qualifyingDate,
+          completion_event_id: completionEventId ?? null,
+        },
+        { onConflict: 'user_id,qualifying_date', ignoreDuplicates: true },
+      )
+    return {
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+    }
+  },
+
+  async recordPetEvolution(userId, { ownedPetId, newStage, events }) {
+    if (!supabase || !userId) return { error: null }
+
+    if (Array.isArray(events) && events.length > 0) {
+      const rows = events.map((ev) => ({
+        user_id: userId,
+        owned_pet_id: ownedPetId,
+        previous_stage: ev.previousStage,
+        new_stage: ev.newStage,
+        event_key: ev.eventKey,
+        total_xp: ev.totalXp,
+        evolved_at: ev.evolvedAt,
+      }))
+      const { error: histError } = await supabase
+        .from('evolution_history')
+        .upsert(rows, { onConflict: 'user_id,event_key', ignoreDuplicates: true })
+      if (histError) {
+        return { error: formatSupabaseError(histError) }
+      }
+    }
+
+    const { error: petError } = await supabase
+      .from('owned_pets')
+      .update({ current_stage: newStage })
+      .eq('id', ownedPetId)
+      .eq('user_id', userId)
+
+    return { error: petError ? formatSupabaseError(petError) : null }
   },
 
   async updateProfile(userId, { displayName, avatarId }) {
@@ -129,7 +355,9 @@ export const supabaseDataService = {
         updated_at: new Date().toISOString(),
       })
       .eq('id', userId)
-    return { error: error ? formatSupabaseError(error) : null }
+    return {
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+    }
   },
 
   async updatePreferences(userId, settings) {
@@ -146,7 +374,9 @@ export const supabaseDataService = {
         timezone: settings.timeZone,
         updated_at: new Date().toISOString(),
       })
-    return { error: error ? formatSupabaseError(error) : null }
+    return {
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+    }
   },
 
   async switchActivePet(ownedPetId) {
@@ -154,7 +384,9 @@ export const supabaseDataService = {
     const { error } = await supabase.rpc('switch_active_pet', {
       p_owned_pet_id: ownedPetId,
     })
-    return { error: error ? formatSupabaseError(error) : null }
+    return {
+      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+    }
   },
 
   async recordTaskCompletionXp({ taskId, ownedPetId, xpAmount, completionEventId }) {

@@ -12,6 +12,7 @@ import {
 } from '../features/settings/settingsConstants.js'
 import { useApp } from '../hooks/useApp.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+import { useTheme } from '../hooks/useTheme.js'
 
 /**
  * Application Settings page organizing Appearance, Notifications, General Preferences, and Account.
@@ -19,6 +20,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 export function Settings() {
   useDocumentTitle('Settings')
   const { profile, settings, settingsError, updateSettings } = useApp()
+  const { theme, setTheme } = useTheme()
 
   const handleNotificationToggle = (key) => (nextValue) => {
     updateSettings({
@@ -50,15 +52,14 @@ export function Settings() {
 
       <SettingsSection
         title="Appearance"
-        description="Theme and accent preferences for your TASKBOUND interface."
+        description="Theme and accent preferences for your main TASKBOUND workspace."
       >
         <PreferenceSelector
           label="Theme"
-          description="TASKBOUND uses a dark midnight-navy theme by default."
-          value={settings.theme}
+          description="Applies to My Tasks, Statistics, Settings, and Profile."
+          value={theme}
           options={THEME_OPTIONS}
-          onChange={(theme) => updateSettings({ theme })}
-          disabled
+          onChange={setTheme}
         />
         <PreferenceSelector
           label="Accent Preference"

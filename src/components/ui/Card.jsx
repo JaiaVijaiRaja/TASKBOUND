@@ -18,7 +18,7 @@ export function Card({
   return (
     <section
       className={cn(
-        'rounded-xl border border-border-subtle bg-bg-card transition-colors duration-150',
+        'rounded-xl border border-border-subtle bg-bg-card shadow-xs transition-colors duration-150',
         interactive && 'hover:border-border-strong',
         className,
       )}

@@ -71,7 +71,10 @@ describe('Email Verification Audit & Tests', () => {
     })
 
     assert.equal(result.ok, false)
-    assert.equal(result.message, 'An account with this email already exists.')
+    assert.equal(
+      result.message,
+      'This email address is already registered. Try signing in instead.',
+    )
   })
 
   it('supports resending verification email with redirect URL', async () => {

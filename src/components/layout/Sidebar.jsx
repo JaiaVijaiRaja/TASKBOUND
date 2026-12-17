@@ -4,6 +4,7 @@ import { NAV_ITEMS, ROUTES } from '../../constants/app.js'
 import { ProfileAvatar } from '../../features/profile/ProfileAvatar.jsx'
 import { useApp } from '../../hooks/useApp.js'
 import { useAuth } from '../../hooks/useAuth.js'
+import { cn } from '../../utils/cn.js'
 import { BrandMark } from '../common/BrandMark.jsx'
 import { IconButton } from '../ui/IconButton.jsx'
 import { NavigationItem } from './NavigationItem.jsx'
@@ -71,11 +72,18 @@ export function SidebarContent({ onNavigate, headerAction }) {
 }
 
 /**
- * Persistent desktop left sidebar navigation.
+ * Persistent desktop and tablet left sidebar navigation with smooth collapse support.
  */
-export function Sidebar() {
+export function Sidebar({ isCollapsed = false }) {
   return (
-    <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-border-subtle">
+    <aside
+      aria-hidden={isCollapsed}
+      className={cn(
+        'hidden md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-64 md:flex-col md:border-r md:border-border-subtle',
+        'transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+        isCollapsed ? '-translate-x-full pointer-events-none' : 'translate-x-0',
+      )}
+    >
       <SidebarContent />
     </aside>
   )

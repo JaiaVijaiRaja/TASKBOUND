@@ -56,7 +56,7 @@ export function LoginPage() {
       })
       setStatus({ variant: result.ok ? 'success' : 'error', message: result.message })
       if (result.ok) {
-        navigate(ROUTES.DASHBOARD, { replace: true })
+        navigate(ROUTES.TASKS, { replace: true })
       }
     } finally {
       setIsSubmitting(false)

@@ -1,21 +1,19 @@
 import {
-  Award,
   CalendarCheck,
   CheckCircle2,
   ClipboardList,
   Clock,
   Flame,
   Percent,
-  Sparkles,
   Trophy,
 } from 'lucide-react'
 import { OverviewStatCard } from '../dashboard/OverviewStatCard.jsx'
 
 /**
- * 9-card statistics overview displaying task, streak, collection, and XP metrics.
+ * Productivity statistics overview displaying task and streak metrics.
  */
 export function StatisticsOverviewGrid({ analytics }) {
-  const { taskAnalytics, xpAnalytics, petAnalytics, streakAnalytics } = analytics
+  const { taskAnalytics, streakAnalytics } = analytics
 
   const cards = [
     {
@@ -66,20 +64,6 @@ export function StatisticsOverviewGrid({ analytics }) {
       hint: 'All-time qualifying days',
       icon: CalendarCheck,
       accent: 'success',
-    },
-    {
-      label: 'Total Pets Collected',
-      value: petAnalytics.totalOwned,
-      hint: `${petAnalytics.normalCount} Normal · ${petAnalytics.mythicalCount} Mythical`,
-      icon: Award,
-      accent: 'secondary',
-    },
-    {
-      label: 'Lifetime XP Balance',
-      value: `${xpAnalytics.totalLifetimeBalance} XP`,
-      hint: `${xpAnalytics.periodXpEarned} XP earned in period`,
-      icon: Sparkles,
-      accent: 'primary',
     },
   ]
 

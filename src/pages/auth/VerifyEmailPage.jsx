@@ -103,9 +103,9 @@ export function VerifyEmailPage() {
               </span>
             </PrimaryButton>
             <SecondaryButton
-              onClick={() => navigate(ROUTES.DASHBOARD, { replace: true })}
+              onClick={() => navigate(ROUTES.TASKS, { replace: true })}
             >
-              Dashboard
+              My Tasks
             </SecondaryButton>
           </div>
         </div>

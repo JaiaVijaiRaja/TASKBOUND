@@ -1,6 +1,14 @@
 import { getUserTimeZone } from '../streaks/streakDateUtils.js'
 
-export const THEME_OPTIONS = [{ value: 'dark', label: 'Dark (Midnight Navy)' }]
+export const THEMES = {
+  LIGHT: 'light',
+  DARK: 'dark',
+}
+
+export const THEME_OPTIONS = [
+  { value: THEMES.LIGHT, label: 'Light ☀️' },
+  { value: THEMES.DARK, label: 'Dark 🌙' },
+]
 
 export const ACCENT_OPTIONS = [
   { value: 'electric-blue', label: 'Electric Blue (Default)' },
@@ -34,6 +42,7 @@ export function getDefaultSettings() {
   return {
     theme: 'dark',
     accent: 'electric-blue',
+    sidebarCollapsed: false,
     notifications: {
       taskReminders: true,
       dailyProgressReminders: true,

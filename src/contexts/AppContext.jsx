@@ -1,20 +1,59 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { APP_CONFIG } from '../constants/app.js'
 import { activePetService } from '../features/pets/activePetService.js'
-import { evolutionService } from '../features/pets/evolutionService.js'
+import { processPetEvolution, evolutionService } from '../features/pets/evolutionService.js'
+import { saveEvolutionHistory } from '../features/pets/evolutionStorageAdapter.js'
+import { STREAK_MILESTONES } from '../features/pets/milestoneConfig.js'
 import { PET_CATALOGUE } from '../features/pets/petCatalogue.js'
 import { petCollectionService } from '../features/pets/petCollectionService.js'
+import { saveCollectionState } from '../features/pets/petCollectionStorage.js'
 import { profileService } from '../features/profile/profileService.js'
+import { saveProfileState } from '../features/profile/profileStorageAdapter.js'
+import { saveProgressionData } from '../features/progression/progressionStorageAdapter.js'
+import { XP_TRANSACTION_TYPES } from '../features/progression/xpConstants.js'
 import { xpService } from '../features/progression/xpService.js'
+import { validateTaskXpEligibility } from '../features/progression/xpValidation.js'
 import { settingsService } from '../features/settings/settingsService.js'
-import { getEffectiveCurrentStreak } from '../features/streaks/streakModel.js'
-import { streakService } from '../features/streaks/streakService.js'
+import { saveSettingsState } from '../features/settings/settingsStorageAdapter.js'
+import { getUserTimeZone } from '../features/streaks/streakDateUtils.js'
+import {
+  createInitialStreakState,
+  getEffectiveCurrentStreak,
+  reconstructStreakStateFromDates,
+} from '../features/streaks/streakModel.js'
+import { applyTaskCompletionToStreak, streakService } from '../features/streaks/streakService.js'
+import { saveStreakState } from '../features/streaks/streakStorageAdapter.js'
 import { TASK_STATUSES } from '../features/tasks/taskConstants.js'
 import { taskService } from '../features/tasks/taskService.js'
+import { saveStoredTasks } from '../features/tasks/taskStorageAdapter.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { useNotifications } from '../hooks/useNotifications.js'
 import { isSupabaseConfigured } from '../services/supabaseClient.js'
 import { supabaseDataService } from '../services/supabaseDataService.js'
+import { clearUserLocalCaches } from '../services/userCacheManager.js'
 import { AppContext } from './appContext.js'
+
+function buildProgressMapFromOwnedPets(pets = []) {
+  const map = {}
+  for (const pet of pets) {
+    map[pet.id] = {
+      id: pet.id,
+      speciesId: pet.speciesId,
+      customName: pet.customName,
+      stage: pet.stage,
+      currentXp: pet.currentXp ?? 0,
+    }
+  }
+  return map
+}
+
+function buildEmptyCollectionState() {
+  return {
+    ownedPets: [],
+    claimedMilestones: [],
+    unlockHistory: [],
+  }
+}
 
 /**
  * Root application context provider managing global config, profile state,
@@ -22,6 +61,9 @@ import { AppContext } from './appContext.js'
  */
 export function AppProvider({ children }) {
   const { user, isAuthenticated } = useAuth()
+  const { notifyError } = useNotifications()
+  const useRemote = isSupabaseConfigured && isAuthenticated && Boolean(user?.id)
+
   const [initialProfile] = useState(() => profileService.getProfile())
   const [profile, setProfile] = useState(initialProfile.profile)
   const [profileError, setProfileError] = useState(initialProfile.error)
@@ -31,12 +73,16 @@ export function AppProvider({ children }) {
   const [settingsError, setSettingsError] = useState(initialSettings.error)
 
   const [{ tasks: initialTasks, error: initialTaskError }] = useState(() =>
-    taskService.getTasks(),
+    isSupabaseConfigured ? { tasks: [], error: null } : taskService.getTasks(),
   )
   const [tasks, setTasks] = useState(initialTasks)
   const [taskError, setTaskError] = useState(initialTaskError)
 
-  const [initialProgression] = useState(() => xpService.getProgressionState())
+  const [initialProgression] = useState(() =>
+    isSupabaseConfigured
+      ? { transactions: [], petProgressMap: {}, activePetId: null, error: null }
+      : xpService.getProgressionState(),
+  )
   const [xpTransactions, setXpTransactions] = useState(
     initialProgression.transactions,
   )
@@ -48,15 +94,21 @@ export function AppProvider({ children }) {
   )
   const [lastXpReward, setLastXpReward] = useState(null)
 
-  const [initialStreak] = useState(() => streakService.getStreakState())
+  const [initialStreak] = useState(() =>
+    isSupabaseConfigured
+      ? { streakState: createInitialStreakState(), error: null }
+      : streakService.getStreakState(),
+  )
   const [streakState, setStreakState] = useState(initialStreak.streakState)
   const [streakError, setStreakError] = useState(initialStreak.error)
 
   const [initialCollection] = useState(() =>
-    petCollectionService.getCollectionState(
-      initialProgression.activePetId,
-      initialProgression.petProgressMap,
-    ),
+    isSupabaseConfigured
+      ? { collectionState: buildEmptyCollectionState(), error: null }
+      : petCollectionService.getCollectionState(
+          initialProgression.activePetId,
+          initialProgression.petProgressMap,
+        ),
   )
   const [collectionState, setCollectionState] = useState(
     initialCollection.collectionState,
@@ -65,32 +117,141 @@ export function AppProvider({ children }) {
   const [pendingUnlockEvent, setPendingUnlockEvent] = useState(null)
 
   const [initialEvolution] = useState(() =>
-    evolutionService.getEvolutionHistory(),
+    isSupabaseConfigured
+      ? { evolutionHistory: [] }
+      : evolutionService.getEvolutionHistory(),
   )
   const [evolutionHistory, setEvolutionHistory] = useState(
     initialEvolution.evolutionHistory,
   )
   const [pendingEvolutionEvent, setPendingEvolutionEvent] = useState(null)
 
+  const [isHydrating, setIsHydrating] = useState(false)
+  const [syncStatus, setSyncStatus] = useState('idle')
+  const [syncError, setSyncError] = useState(null)
+  const [hydrationNonce, setHydrationNonce] = useState(0)
+
+  const retryHydration = useCallback(() => {
+    setHydrationNonce((n) => n + 1)
+  }, [])
+
   useEffect(() => {
-    if (!isSupabaseConfigured || !isAuthenticated || !user?.id) return undefined
+    if (syncError) {
+      notifyError(syncError, { dedupeKey: `sync:${syncError}` })
+    }
+  }, [syncError, notifyError])
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined
 
     let active = true
-    supabaseDataService.hydrateUserWorkspace(user.id).then(({ data, error }) => {
-      if (!active || error || !data) return
-      if (data.profile) setProfile((prev) => ({ ...prev, ...data.profile }))
-      if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }))
-      if (Array.isArray(data.tasks)) setTasks(data.tasks)
-      if (Array.isArray(data.ownedPets)) {
-        setCollectionState((prev) => ({ ...prev, ownedPets: data.ownedPets }))
+
+    if (!isAuthenticated || !user?.id) {
+      clearUserLocalCaches()
+      Promise.resolve().then(() => {
+        if (!active) return
+        setTasks([])
+        setXpTransactions([])
+        setPetProgressMap({})
+        setStreakState(createInitialStreakState())
+        setCollectionState(buildEmptyCollectionState())
+        setEvolutionHistory([])
+        setTaskError(null)
+        setCollectionError(null)
+        setProgressionError(null)
+        setStreakError(null)
+        setSyncError(null)
+        setSyncStatus('idle')
+        setIsHydrating(false)
+      })
+      return () => {
+        active = false
       }
-      if (Array.isArray(data.xpTransactions)) setXpTransactions(data.xpTransactions)
+    }
+
+    Promise.resolve().then(() => {
+      if (!active) return
+      setIsHydrating(true)
+      setSyncError(null)
+    })
+
+    supabaseDataService.hydrateUserWorkspace(user.id).then(({ data, error }) => {
+      if (!active) return
+      setIsHydrating(false)
+
+      if (error || !data) {
+        setSyncStatus('error')
+        setSyncError(error || 'Failed to load workspace from Supabase.')
+        return
+      }
+
+      if (data.profile) {
+        setProfile((prev) => {
+          const next = { ...prev, ...data.profile }
+          saveProfileState(next)
+          return next
+        })
+      }
+
+      if (data.settings) {
+        setSettings((prev) => {
+          const next = {
+            ...prev,
+            ...data.settings,
+            sidebarCollapsed: prev.sidebarCollapsed ?? false,
+          }
+          saveSettingsState(next)
+          return next
+        })
+      }
+
+      const nextTasks = Array.isArray(data.tasks) ? data.tasks : []
+      setTasks(nextTasks)
+      saveStoredTasks(nextTasks)
+
+      const nextPets = Array.isArray(data.ownedPets) ? data.ownedPets : []
+      const nextUnlockHistory = Array.isArray(data.unlockHistory) ? data.unlockHistory : []
+      const nextClaimedMilestones = nextUnlockHistory.map((item) => ({
+        milestoneId: item.milestoneId,
+        petId: item.ownedPetId ?? null,
+        status: item.status ?? 'unlocked',
+        claimedAt: item.unlockedAt,
+      }))
+      const nextCollection = {
+        ownedPets: nextPets,
+        claimedMilestones: nextClaimedMilestones,
+        unlockHistory: nextUnlockHistory,
+      }
+      setCollectionState(nextCollection)
+      saveCollectionState(nextCollection)
+
+      const nextTx = Array.isArray(data.xpTransactions) ? data.xpTransactions : []
+      const nextProgressMap = buildProgressMapFromOwnedPets(nextPets)
+      const activeId = nextPets.find((p) => p.isActive)?.id ?? null
+      setXpTransactions(nextTx)
+      setPetProgressMap(nextProgressMap)
+      saveProgressionData({
+        activePetId: activeId,
+        transactions: nextTx,
+        petProgressMap: nextProgressMap,
+      })
+
+      const tz = data.settings?.timeZone || getUserTimeZone()
+      const nextStreak = reconstructStreakStateFromDates(data.activeDates ?? [], tz)
+      setStreakState(nextStreak)
+      saveStreakState(nextStreak)
+
+      const nextEvo = Array.isArray(data.evolutionHistory) ? data.evolutionHistory : []
+      setEvolutionHistory(nextEvo)
+      saveEvolutionHistory(nextEvo)
+
+      setSyncStatus('saved')
     })
 
     return () => {
       active = false
     }
-  }, [isAuthenticated, user?.id])
+  }, [isAuthenticated, user?.id, hydrationNonce])
 
   useEffect(() => {
     if (!lastXpReward) return undefined
@@ -122,7 +283,52 @@ export function AppProvider({ children }) {
   )
 
   const selectActivePet = useCallback(
-    ({ petId: speciesId, customName, stage }) => {
+    async ({ petId: speciesId, customName, stage }) => {
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { pet, error } = await supabaseDataService.createStarterPet(user.id, {
+          speciesId,
+          customName,
+          stage,
+        })
+        if (error || !pet) {
+          const msg = error || 'Unable to save your starter companion.'
+          setCollectionError(msg)
+          setSyncError(msg)
+          setSyncStatus('error')
+          return { error: msg }
+        }
+
+        const nextCollection = {
+          ...collectionState,
+          ownedPets: collectionState.ownedPets.some((p) => p.id === pet.id)
+            ? collectionState.ownedPets
+            : [...collectionState.ownedPets, pet],
+        }
+        setCollectionState(nextCollection)
+        setCollectionError(null)
+        saveCollectionState(nextCollection)
+
+        const nextMap = {
+          ...petProgressMap,
+          [pet.id]: {
+            id: pet.id,
+            speciesId: pet.speciesId,
+            customName: pet.customName,
+            stage: pet.stage,
+            currentXp: pet.currentXp ?? 0,
+          },
+        }
+        setPetProgressMap(nextMap)
+        saveProgressionData({
+          activePetId: pet.id,
+          transactions: xpTransactions,
+          petProgressMap: nextMap,
+        })
+        setSyncStatus('saved')
+        return { pet, error: null }
+      }
+
       const colResult = petCollectionService.addStarterPet(collectionState, {
         petId: speciesId,
         customName,
@@ -141,12 +347,13 @@ export function AppProvider({ children }) {
         setPetProgressMap(xpResult.petProgressMap)
         setProgressionError(xpResult.error)
       }
+      return { pet: colResult.starterPet ?? null, error: colResult.error }
     },
-    [petProgressMap, collectionState],
+    [useRemote, user, collectionState, petProgressMap, xpTransactions],
   )
 
   const switchActivePet = useCallback(
-    (targetOwnedPetId) => {
+    async (targetOwnedPetId) => {
       const result = activePetService.switchActivePet(
         collectionState,
         targetOwnedPetId,
@@ -155,12 +362,23 @@ export function AppProvider({ children }) {
         setCollectionError(result.error)
         return
       }
-      if (!result.switched) {
-        return
+      if (!result.switched) return
+
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { error } = await supabaseDataService.switchActivePet(targetOwnedPetId)
+        if (error) {
+          setCollectionError(error)
+          setSyncError(error)
+          setSyncStatus('error')
+          return
+        }
+        setSyncStatus('saved')
       }
 
       setCollectionError(null)
       setCollectionState(result.collectionState)
+      saveCollectionState(result.collectionState)
 
       if (result.activePet) {
         const xpResult = xpService.selectActivePet(petProgressMap, {
@@ -173,40 +391,67 @@ export function AppProvider({ children }) {
         setProgressionError(xpResult.error)
       }
     },
-    [collectionState, petProgressMap],
+    [useRemote, collectionState, petProgressMap],
   )
 
   const updateProfile = useCallback(
-    (updates) => {
+    async (updates) => {
       const result = profileService.updateProfile(profile, updates)
-      setProfile(result.profile)
-      setProfileError(result.error)
-      if (isSupabaseConfigured && user?.id) {
-        supabaseDataService.updateProfile(user.id, result.profile)
+      if (result.error) {
+        setProfileError(result.error)
+        return result
       }
+
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { error } = await supabaseDataService.updateProfile(
+          user.id,
+          result.profile,
+        )
+        if (error) {
+          setProfileError(error)
+          setSyncError(error)
+          setSyncStatus('error')
+          return { profile, error }
+        }
+        setSyncStatus('saved')
+      }
+
+      setProfile(result.profile)
+      setProfileError(null)
       return result
     },
-    [profile, user],
+    [useRemote, profile, user],
   )
 
   const setDisplayName = useCallback(
-    (name) => {
-      updateProfile({ displayName: name })
-    },
+    (name) => updateProfile({ displayName: name }),
     [updateProfile],
   )
 
   const updateSettings = useCallback(
-    (partial) => {
+    async (partial) => {
       const result = settingsService.updateSettings(settings, partial)
       setSettings(result.settings)
       setSettingsError(result.error)
-      if (isSupabaseConfigured && user?.id) {
-        supabaseDataService.updatePreferences(user.id, result.settings)
+
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { error } = await supabaseDataService.updatePreferences(
+          user.id,
+          result.settings,
+        )
+        if (error) {
+          setSettingsError(error)
+          setSyncError(error)
+          setSyncStatus('error')
+          return { settings: result.settings, error }
+        }
+        setSyncStatus('saved')
       }
       return result
     },
-    [settings, user],
+    [useRemote, settings, user],
   )
 
   const dismissUnlockEvent = useCallback(() => {
@@ -217,32 +462,110 @@ export function AppProvider({ children }) {
     setPendingEvolutionEvent(null)
   }, [])
 
-  const createTask = useCallback((payload) => {
-    setTasks((prev) => {
-      const result = taskService.createTask(prev, payload)
-      setTaskError(result.error)
-      return result.tasks
-    })
-  }, [])
+  const createTask = useCallback(
+    async (payload) => {
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { task, error } = await supabaseDataService.createTask(user.id, payload)
+        if (error || !task) {
+          const msg = error || 'Unable to create task.'
+          setTaskError(msg)
+          setSyncError(msg)
+          setSyncStatus('error')
+          return { error: msg }
+        }
+        setTaskError(null)
+        setTasks((prev) => {
+          const next = [task, ...prev]
+          saveStoredTasks(next)
+          return next
+        })
+        setSyncStatus('saved')
+        return { task, error: null }
+      }
 
-  const updateTask = useCallback((taskId, payload) => {
-    setTasks((prev) => {
-      const result = taskService.updateTask(prev, taskId, payload)
-      setTaskError(result.error)
-      return result.tasks
-    })
-  }, [])
+      let localResult
+      setTasks((prev) => {
+        localResult = taskService.createTask(prev, payload)
+        setTaskError(localResult.error)
+        return localResult.tasks
+      })
+      return localResult ?? { error: null }
+    },
+    [useRemote, user],
+  )
 
-  const deleteTask = useCallback((taskId) => {
-    setTasks((prev) => {
-      const result = taskService.deleteTask(prev, taskId)
-      setTaskError(result.error)
-      return result.tasks
-    })
-  }, [])
+  const updateTask = useCallback(
+    async (taskId, payload) => {
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { task, error } = await supabaseDataService.updateTask(
+          user.id,
+          taskId,
+          payload,
+        )
+        if (error || !task) {
+          const msg = error || 'Unable to update task.'
+          setTaskError(msg)
+          setSyncError(msg)
+          setSyncStatus('error')
+          return { error: msg }
+        }
+        setTaskError(null)
+        setTasks((prev) => {
+          const next = prev.map((t) => (t.id === taskId ? task : t))
+          saveStoredTasks(next)
+          return next
+        })
+        setSyncStatus('saved')
+        return { task, error: null }
+      }
+
+      let localResult
+      setTasks((prev) => {
+        localResult = taskService.updateTask(prev, taskId, payload)
+        setTaskError(localResult.error)
+        return localResult.tasks
+      })
+      return localResult ?? { error: null }
+    },
+    [useRemote, user],
+  )
+
+  const deleteTask = useCallback(
+    async (taskId) => {
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { error } = await supabaseDataService.deleteTask(user.id, taskId)
+        if (error) {
+          setTaskError(error)
+          setSyncError(error)
+          setSyncStatus('error')
+          return { error }
+        }
+        setTaskError(null)
+        setTasks((prev) => {
+          const next = prev.filter((t) => t.id !== taskId)
+          saveStoredTasks(next)
+          return next
+        })
+        setSyncStatus('saved')
+        return { error: null }
+      }
+
+      let localResult
+      setTasks((prev) => {
+        localResult = taskService.deleteTask(prev, taskId)
+        setTaskError(localResult.error)
+        return localResult.tasks
+      })
+      return localResult ?? { error: null }
+    },
+    [useRemote, user],
+  )
 
   const toggleTaskStatus = useCallback(
-    (taskId) => {
+    async (taskId) => {
       const targetTask = tasks.find((task) => task.id === taskId)
       if (!targetTask) return
 
@@ -251,18 +574,155 @@ export function AppProvider({ children }) {
         previousStatus === TASK_STATUSES.COMPLETED
           ? TASK_STATUSES.PENDING
           : TASK_STATUSES.COMPLETED
+      const completedAt =
+        nextStatus === TASK_STATUSES.COMPLETED ? new Date().toISOString() : null
 
-      const taskResult = taskService.toggleTaskStatus(tasks, taskId)
-      setTaskError(taskResult.error)
-      if (taskResult.error) {
+      let updatedTask = null
+
+      if (useRemote) {
+        setSyncStatus('saving')
+        const { task, error } = await supabaseDataService.setTaskStatus(
+          user.id,
+          taskId,
+          nextStatus,
+          completedAt,
+        )
+        if (error || !task) {
+          const msg = error || 'Unable to update task status.'
+          setTaskError(msg)
+          setSyncError(msg)
+          setSyncStatus('error')
+          return
+        }
+        updatedTask = task
+        setTaskError(null)
+        setTasks((prev) => {
+          const next = prev.map((t) => (t.id === taskId ? task : t))
+          saveStoredTasks(next)
+          return next
+        })
+      } else {
+        const taskResult = taskService.toggleTaskStatus(tasks, taskId)
+        setTaskError(taskResult.error)
+        if (taskResult.error) return
+        setTasks(taskResult.tasks)
+        updatedTask = taskResult.tasks.find((t) => t.id === taskId) ?? targetTask
+      }
+
+      if (nextStatus !== TASK_STATUSES.COMPLETED) {
+        if (useRemote) setSyncStatus('saved')
         return
       }
-      setTasks(taskResult.tasks)
 
-      if (nextStatus === TASK_STATUSES.COMPLETED) {
-        const updatedTask = taskResult.tasks.find((t) => t.id === taskId) ?? targetTask
-        let latestCollectionState = collectionState
+      let latestCollectionState = collectionState
 
+      // 1. XP Progression & Evolution
+      if (useRemote) {
+        const eligibility = validateTaskXpEligibility({
+          task: targetTask,
+          previousStatus,
+          nextStatus,
+          activePet,
+          existingTransactions: xpTransactions,
+        })
+
+        if (eligibility.eligible && activePet) {
+          const rewardAmount = xpService.calculateTaskReward()
+          const completionEventId = eligibility.completionEventId
+          const { awarded, error: xpErr } =
+            await supabaseDataService.recordTaskCompletionXp({
+              taskId: targetTask.id,
+              ownedPetId: activePet.id,
+              xpAmount: rewardAmount,
+              completionEventId,
+            })
+
+          if (xpErr) {
+            setProgressionError(xpErr)
+            setSyncError(xpErr)
+            setSyncStatus('error')
+          } else if (awarded) {
+            setProgressionError(null)
+            const now = new Date().toISOString()
+            const newTx = {
+              id: completionEventId,
+              userId: user.id,
+              ownedPetId: activePet.id,
+              relatedTaskId: targetTask.id,
+              xpAmount: rewardAmount,
+              transactionType: XP_TRANSACTION_TYPES.TASK_COMPLETION,
+              completionEventId,
+              timestamp: now,
+            }
+            const nextTx = [newTx, ...xpTransactions]
+            const newXp = (activePet.currentXp ?? 0) + rewardAmount
+            const nextProgressMap = {
+              ...petProgressMap,
+              [activePet.id]: {
+                id: activePet.id,
+                speciesId: activePet.speciesId,
+                customName: activePet.customName,
+                stage: activePet.stage,
+                currentXp: newXp,
+              },
+            }
+            setXpTransactions(nextTx)
+            setPetProgressMap(nextProgressMap)
+
+            let updatedPet = { ...activePet, currentXp: newXp }
+            const evoResult = processPetEvolution({
+              ownedPet: updatedPet,
+              evolutionHistory,
+              timestamp: now,
+            })
+
+            if (evoResult.evolved && evoResult.newEvents.length > 0) {
+              const { error: evoErr } = await supabaseDataService.recordPetEvolution(
+                user.id,
+                {
+                  ownedPetId: activePet.id,
+                  newStage: evoResult.updatedPet.stage,
+                  events: evoResult.newEvents,
+                },
+              )
+              if (evoErr) {
+                setCollectionError(evoErr)
+              } else {
+                updatedPet = evoResult.updatedPet
+                nextProgressMap[activePet.id] = {
+                  ...nextProgressMap[activePet.id],
+                  stage: updatedPet.stage,
+                }
+                setEvolutionHistory(evoResult.evolutionHistory)
+                saveEvolutionHistory(evoResult.evolutionHistory)
+                setPendingEvolutionEvent(
+                  evoResult.newEvents[evoResult.newEvents.length - 1],
+                )
+              }
+            }
+
+            latestCollectionState = {
+              ...latestCollectionState,
+              ownedPets: latestCollectionState.ownedPets.map((p) =>
+                p.id === activePet.id ? updatedPet : p,
+              ),
+            }
+            setCollectionState(latestCollectionState)
+            saveCollectionState(latestCollectionState)
+            saveProgressionData({
+              activePetId: activePet.id,
+              transactions: nextTx,
+              petProgressMap: nextProgressMap,
+            })
+            setLastXpReward({
+              id: newTx.id,
+              amount: rewardAmount,
+              petId: activePet.id,
+              petName: activePet.customName,
+            })
+          }
+        }
+      } else {
         const rewardResult = xpService.processTaskCompletionReward({
           task: targetTask,
           previousStatus,
@@ -315,24 +775,148 @@ export function AppProvider({ children }) {
             petName: activePet.customName,
           })
         }
+      }
 
-        const streakResult = streakService.processTaskCompletion({
-          streakState,
-          task: updatedTask,
-          previousStatus,
-          nextStatus,
-          completionTimestamp: updatedTask.completedAt || new Date().toISOString(),
-        })
+      // 2. Streak & Milestone Unlocks
+      const completionTs = updatedTask.completedAt || new Date().toISOString()
+      const streakEval = applyTaskCompletionToStreak({
+        streakState,
+        task: updatedTask,
+        previousStatus,
+        nextStatus,
+        completionTimestamp: completionTs,
+      })
 
-        if (streakResult.error) {
-          setStreakError(streakResult.error)
-        } else if (streakResult.updated) {
-          setStreakError(null)
-          setStreakState(streakResult.streakState)
+      if (streakEval.updated) {
+        if (useRemote) {
+          const { error: streakErr } = await supabaseDataService.recordStreakDay(
+            user.id,
+            {
+              qualifyingDate: streakEval.streakState.lastQualifyingDate,
+              completionEventId: updatedTask.id,
+            },
+          )
+          if (streakErr) {
+            setStreakError(streakErr)
+            setSyncStatus('error')
+            return
+          }
+          saveStreakState(streakEval.streakState)
+        } else {
+          streakService.processTaskCompletion({
+            streakState,
+            task: updatedTask,
+            previousStatus,
+            nextStatus,
+            completionTimestamp: completionTs,
+          })
+        }
+        setStreakError(null)
+        setStreakState(streakEval.streakState)
 
+        if (useRemote) {
+          const claimedIds = new Set(
+            latestCollectionState.claimedMilestones.map((m) => m.milestoneId),
+          )
+          const newlyEligible = STREAK_MILESTONES.filter(
+            (m) =>
+              streakEval.streakState.currentStreak >= m.streakDays &&
+              !claimedIds.has(m.id),
+          )
+
+          for (const milestone of newlyEligible) {
+            if (milestone.rewardType !== 'pet') {
+              await supabaseDataService.recordPetUnlock(user.id, {
+                ownedPetId: null,
+                milestoneId: milestone.id,
+                status: 'bonus_claimed',
+              })
+              latestCollectionState = {
+                ...latestCollectionState,
+                claimedMilestones: [
+                  ...latestCollectionState.claimedMilestones,
+                  {
+                    milestoneId: milestone.id,
+                    petId: null,
+                    status: 'bonus_claimed',
+                    claimedAt: new Date().toISOString(),
+                  },
+                ],
+              }
+              setPendingUnlockEvent({
+                id: milestone.id,
+                milestone,
+                pet: null,
+                status: 'bonus_claimed',
+              })
+              continue
+            }
+
+            const ownedSpeciesIds = new Set(
+              latestCollectionState.ownedPets.map((p) => p.speciesId),
+            )
+            const eligibleSpecies = PET_CATALOGUE.filter(
+              (sp) =>
+                !ownedSpeciesIds.has(sp.id) &&
+                milestone.rarityFilter.includes(sp.rarity),
+            )
+
+            if (eligibleSpecies.length === 0) {
+              await supabaseDataService.recordPetUnlock(user.id, {
+                ownedPetId: null,
+                milestoneId: milestone.id,
+                status: 'no_eligible_pet',
+              })
+              continue
+            }
+
+            const chosen =
+              eligibleSpecies[Math.floor(Math.random() * eligibleSpecies.length)]
+            const { pet: unlockedPet, error: unlockPetErr } =
+              await supabaseDataService.createUnlockedPet(user.id, {
+                speciesId: chosen.id,
+                customName: chosen.name,
+                milestoneId: milestone.id,
+              })
+
+            if (unlockPetErr || !unlockedPet) {
+              setCollectionError(unlockPetErr || 'Failed to unlock milestone pet.')
+              continue
+            }
+
+            await supabaseDataService.recordPetUnlock(user.id, {
+              ownedPetId: unlockedPet.id,
+              milestoneId: milestone.id,
+              status: 'pet_unlocked',
+            })
+
+            latestCollectionState = {
+              ...latestCollectionState,
+              ownedPets: [...latestCollectionState.ownedPets, unlockedPet],
+              claimedMilestones: [
+                ...latestCollectionState.claimedMilestones,
+                {
+                  milestoneId: milestone.id,
+                  petId: unlockedPet.id,
+                  status: 'pet_unlocked',
+                  claimedAt: unlockedPet.unlockedAt,
+                },
+              ],
+            }
+            setPendingUnlockEvent({
+              id: unlockedPet.id,
+              milestone,
+              pet: unlockedPet,
+              status: 'pet_unlocked',
+            })
+          }
+
+          setCollectionState(latestCollectionState)
+          saveCollectionState(latestCollectionState)
+        } else {
           const unlockResult = petCollectionService.processStreakUnlocks({
             collectionState: latestCollectionState,
-            currentStreak: streakResult.streakState.currentStreak,
+            currentStreak: streakEval.streakState.currentStreak,
           })
 
           if (unlockResult.error) {
@@ -349,8 +933,12 @@ export function AppProvider({ children }) {
           }
         }
       }
+
+      if (useRemote) setSyncStatus('saved')
     },
     [
+      useRemote,
+      user,
       tasks,
       activePet,
       xpTransactions,
@@ -365,6 +953,10 @@ export function AppProvider({ children }) {
     () => ({
       appName: APP_CONFIG.name,
       version: APP_CONFIG.version,
+      isHydrating,
+      syncStatus,
+      syncError,
+      retryHydration,
       profile,
       profileError,
       updateProfile,
@@ -399,6 +991,10 @@ export function AppProvider({ children }) {
       toggleTaskStatus,
     }),
     [
+      isHydrating,
+      syncStatus,
+      syncError,
+      retryHydration,
       profile,
       profileError,
       updateProfile,
