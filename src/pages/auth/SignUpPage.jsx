@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Mail, User } from 'lucide-react'
+import { ArrowRight, Mail, User } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.js'
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import { useAuthCurtain } from '../../features/authentication/authCurtainContext.js'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
 import { authService } from '../../features/authentication/authService.js'
 import { validateSignUpForm } from '../../features/authentication/authValidation.js'
@@ -16,6 +17,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 export function SignUpPage() {
   useDocumentTitle('Create Account')
   const navigate = useNavigate()
+  const curtain = useAuthCurtain()
 
   const [form, setForm] = useState({
     fullName: '',
@@ -65,13 +67,23 @@ export function SignUpPage() {
 
   return (
     <AuthLayout
-      title="Create your account"
+      title="Create your"
+      accentTitle="account"
       subtitle="Begin tracking daily quests and evolving your companion."
+      visitorName={form.fullName}
+      backgroundImage="/backgrounds/signup-backdrop.jpg"
+      topOffsetClass="pt-[28.5vh]"
       footer={
         <>
           Already have an account?{' '}
           <Link
             to={ROUTES.LOGIN}
+            onClick={(event) => {
+              if (curtain?.navigateWithCurtain) {
+                event.preventDefault()
+                curtain.navigateWithCurtain(ROUTES.LOGIN)
+              }
+            }}
             className="font-medium text-accent-primary-soft transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:underline"
           >
             Sign in
@@ -79,7 +91,7 @@ export function SignUpPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
         <AuthAlert variant={status?.variant} message={status?.message} />
 
         <InputField
@@ -122,10 +134,9 @@ export function SignUpPage() {
           error={errors.confirmPassword}
         />
 
-        <div className="space-y-1.5 pt-1">
+        <div className="space-y-1 pt-0.5">
           <Checkbox
             label="I agree to the Terms & Conditions"
-            description="You can review our privacy and workspace terms anytime."
             checked={form.acceptedTerms}
             onChange={handleFieldChange('acceptedTerms')}
           />
@@ -137,9 +148,12 @@ export function SignUpPage() {
         <PrimaryButton
           type="submit"
           loading={isSubmitting}
-          className="mt-2 w-full"
+          className="mt-2 w-full bg-gradient-to-r from-sky-500 via-blue-500 to-violet-500 font-semibold shadow-lg shadow-blue-500/20 hover:from-sky-400 hover:via-blue-400 hover:to-violet-400"
         >
-          Create Account
+          <span className="inline-flex items-center gap-2">
+            <span>Create Account</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </span>
         </PrimaryButton>
       </form>
     </AuthLayout>

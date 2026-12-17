@@ -29,7 +29,11 @@ export function AppLayout() {
       : 'Dashboard'
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">
+    <div className="relative min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(139,92,246,0.06),transparent_55%)]"
+      />
       <Sidebar />
       <MobileNavigation
         isOpen={isMobileNavOpen}

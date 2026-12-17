@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Mail } from 'lucide-react'
+import { ArrowRight, Mail } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.js'
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import { useAuthCurtain } from '../../features/authentication/authCurtainContext.js'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
 import { authService } from '../../features/authentication/authService.js'
 import { validateLoginForm } from '../../features/authentication/authValidation.js'
@@ -16,6 +17,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 export function LoginPage() {
   useDocumentTitle('Sign In')
   const navigate = useNavigate()
+  const curtain = useAuthCurtain()
 
   const [form, setForm] = useState({
     email: '',
@@ -62,13 +64,21 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Welcome back"
+      title="Welcome"
+      accentTitle="back"
       subtitle="Sign in to continue your quests and companion progress."
+      backgroundImage="/backgrounds/login-backdrop.png"
       footer={
         <>
           New to TASKBOUND?{' '}
           <Link
             to={ROUTES.SIGNUP}
+            onClick={(event) => {
+              if (curtain?.navigateWithCurtain) {
+                event.preventDefault()
+                curtain.navigateWithCurtain(ROUTES.SIGNUP)
+              }
+            }}
             className="font-medium text-accent-primary-soft transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:underline"
           >
             Create an account
@@ -116,9 +126,12 @@ export function LoginPage() {
         <PrimaryButton
           type="submit"
           loading={isSubmitting}
-          className="mt-2 w-full"
+          className="mt-2 w-full bg-gradient-to-r from-sky-500 via-blue-500 to-violet-500 font-semibold shadow-lg shadow-blue-500/20 hover:from-sky-400 hover:via-blue-400 hover:to-violet-400"
         >
-          Sign In
+          <span className="inline-flex items-center gap-2">
+            <span>Sign In</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </span>
         </PrimaryButton>
       </form>
     </AuthLayout>

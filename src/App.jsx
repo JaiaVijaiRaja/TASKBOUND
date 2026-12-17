@@ -3,6 +3,7 @@ import { AppLayout } from './components/layout/AppLayout.jsx'
 import { ROUTES } from './constants/app.js'
 import { AppProvider } from './contexts/AppContext.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
+import { AuthCurtainProvider } from './features/authentication/AuthCurtainProvider.jsx'
 import { ProtectedRoute } from './features/authentication/ProtectedRoute.jsx'
 import { Dashboard } from './pages/Dashboard.jsx'
 import { MyPets } from './pages/MyPets.jsx'
@@ -22,7 +23,8 @@ export default function App() {
     <AuthProvider>
       <AppProvider>
         <BrowserRouter>
-          <Routes>
+          <AuthCurtainProvider>
+            <Routes>
             {/* Public Authentication routes */}
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
             <Route path={ROUTES.SIGNUP} element={<SignUpPage />} />
@@ -45,7 +47,8 @@ export default function App() {
                 <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
               </Route>
             </Route>
-          </Routes>
+            </Routes>
+          </AuthCurtainProvider>
         </BrowserRouter>
       </AppProvider>
     </AuthProvider>

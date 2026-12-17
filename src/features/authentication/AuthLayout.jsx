@@ -1,40 +1,68 @@
-import { BrandMark } from '../../components/common/BrandMark.jsx'
-import { APP_CONFIG } from '../../constants/app.js'
+import { AuthCompanionPeek } from './AuthCompanionPeek.jsx'
 
 /**
- * Centered, responsive authentication shell matching TASKBOUND's dark SaaS aesthetic.
+ * Responsive authentication shell positioning the interactive form card
+ * directly over the backdrop's center capsule with gradient display headings
+ * and an interactive corner companion widget.
  */
-export function AuthLayout({ title, subtitle, children, footer }) {
+export function AuthLayout({
+  title,
+  accentTitle,
+  subtitle,
+  visitorName = '',
+  backgroundImage = '/backgrounds/login-backdrop.png',
+  topOffsetClass = 'pt-[31vh]',
+  children,
+  footer,
+}) {
   return (
-    <div className="relative flex min-h-screen flex-col justify-center overflow-x-hidden bg-bg-primary px-4 py-10 sm:px-6 lg:px-8">
-      {/* Subtle atmospheric backdrop */}
+    <div
+      className={`relative flex min-h-screen flex-col items-center justify-start overflow-x-hidden bg-bg-primary px-4 pb-6 sm:px-6 ${topOffsetClass}`}
+    >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.08),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url('${backgroundImage}')` }}
       />
 
-      <div className="relative mx-auto w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center space-y-2 text-center">
-          <BrandMark />
-          <p className="type-caption text-text-secondary">
-            {APP_CONFIG.tagline}
-          </p>
-        </div>
+      <div className="relative z-10 w-full max-w-[545px]">
+        <section className="relative flex min-h-[57vh] flex-col justify-between overflow-hidden rounded-2xl border border-[#566ec4]/50 bg-[#111831]/96 p-6 shadow-2xl shadow-black/75 backdrop-blur-xl sm:px-9 sm:py-7">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/80 to-transparent"
+          />
 
-        <section className="rounded-xl border border-border-subtle bg-bg-card p-6 shadow-lg shadow-black/25 sm:p-8">
-          <header className="mb-6 space-y-1.5">
-            <h1 className="type-page-heading text-xl sm:text-2xl">{title}</h1>
-            {subtitle && <p className="type-body">{subtitle}</p>}
-          </header>
+          <div>
+            <header className="mb-5 flex items-start justify-between gap-4">
+              <div className="space-y-1.5">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary sm:text-[1.75rem]">
+                  {title}
+                  {accentTitle && (
+                    <>
+                      {' '}
+                      <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+                        {accentTitle}
+                      </span>
+                    </>
+                  )}
+                </h1>
+                {subtitle && (
+                  <p className="type-body text-text-secondary">{subtitle}</p>
+                )}
+              </div>
 
-          {children}
-        </section>
+              <AuthCompanionPeek visitorName={visitorName} />
+            </header>
 
-        {footer && (
-          <div className="text-center text-xs text-text-secondary">
-            {footer}
+            {children}
           </div>
-        )}
+
+          {footer && (
+            <div className="mt-5 border-t border-border-subtle/60 pt-4 text-center text-xs text-text-secondary">
+              {footer}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   )
