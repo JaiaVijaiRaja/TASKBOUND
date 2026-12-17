@@ -6,32 +6,18 @@ import { PrimaryButton } from '../../components/ui/PrimaryButton.jsx'
 import { SecondaryButton } from '../../components/ui/SecondaryButton.jsx'
 import { ROUTES } from '../../constants/app.js'
 import { useAuth } from '../../hooks/useAuth.js'
-import { inspectLocalMigrationData } from '../migration/localMigrationService.js'
 
 /**
- * Account summary and placeholder sign-out / delete-account actions awaiting Supabase Auth.
+ * Account summary and sign-out / delete-account actions.
  */
 export function AccountActions({ profile }) {
   const navigate = useNavigate()
   const { signOut, isConfigured } = useAuth()
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const localMigration = inspectLocalMigrationData()
 
   const handleSignOut = async () => {
     await signOut()
     navigate(ROUTES.LOGIN)
-  }
-
-  const handleExportLocalData = () => {
-    const blob = new Blob([JSON.stringify(localMigration.payload, null, 2)], {
-      type: 'application/json',
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'taskbound-local-backup.json'
-    link.click()
-    URL.revokeObjectURL(url)
   }
 
   return (
@@ -61,12 +47,6 @@ export function AccountActions({ profile }) {
         >
           {isConfigured ? 'Sign Out' : 'Sign Out (Preview)'}
         </SecondaryButton>
-
-        {localMigration.hasData && (
-          <SecondaryButton size="sm" onClick={handleExportLocalData}>
-            Export Local Data ({localMigration.summary.tasksCount} tasks)
-          </SecondaryButton>
-        )}
 
         <SecondaryButton
           size="sm"

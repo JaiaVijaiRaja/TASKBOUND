@@ -1,42 +1,30 @@
 import { AlertCircle } from 'lucide-react'
+import { AboutSection } from '../features/settings/AboutSection.jsx'
 import { AccountActions } from '../features/settings/AccountActions.jsx'
 import { PreferenceSelector } from '../features/settings/PreferenceSelector.jsx'
-import { PreferenceToggle } from '../features/settings/PreferenceToggle.jsx'
 import { SettingsSection } from '../features/settings/SettingsSection.jsx'
 import {
-  ACCENT_OPTIONS,
   DATE_FORMAT_OPTIONS,
   FIRST_DAY_OPTIONS,
-  THEME_OPTIONS,
   TIMEZONE_OPTIONS,
 } from '../features/settings/settingsConstants.js'
 import { useApp } from '../hooks/useApp.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
-import { useTheme } from '../hooks/useTheme.js'
 
 /**
- * Application Settings page organizing Appearance, Notifications, General Preferences, and Account.
+ * Application Settings page organizing About TASKBOUND, General Preferences, and Account.
  */
 export function Settings() {
   useDocumentTitle('Settings')
   const { profile, settings, settingsError, updateSettings } = useApp()
-  const { theme, setTheme } = useTheme()
-
-  const handleNotificationToggle = (key) => (nextValue) => {
-    updateSettings({
-      notifications: {
-        [key]: nextValue,
-      },
-    })
-  }
 
   return (
     <div className="space-y-6">
       <div className="space-y-1.5 border-b border-border-subtle pb-6">
         <h2 className="type-page-heading">Settings</h2>
         <p className="type-body">
-          Customize your workspace preferences. Changes are saved locally in this
-          browser.
+          View application information, configure regional preferences, and manage
+          your account.
         </p>
       </div>
 
@@ -50,55 +38,7 @@ export function Settings() {
         </div>
       )}
 
-      <SettingsSection
-        title="Appearance"
-        description="Theme and accent preferences for your main TASKBOUND workspace."
-      >
-        <PreferenceSelector
-          label="Theme"
-          description="Applies to My Tasks, Statistics, Settings, and Profile."
-          value={theme}
-          options={THEME_OPTIONS}
-          onChange={setTheme}
-        />
-        <PreferenceSelector
-          label="Accent Preference"
-          description="Preferred highlight tone for personal workspace customization."
-          value={settings.accent}
-          options={ACCENT_OPTIONS}
-          onChange={(accent) => updateSettings({ accent })}
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title="Notifications"
-        description="Local UI notification preferences (browser push notifications are not active yet)."
-      >
-        <PreferenceToggle
-          label="Task Reminders"
-          description="Show reminder preferences for upcoming due tasks."
-          checked={settings.notifications.taskReminders}
-          onChange={handleNotificationToggle('taskReminders')}
-        />
-        <PreferenceToggle
-          label="Daily Progress Reminders"
-          description="Show daily completion summary prompts."
-          checked={settings.notifications.dailyProgressReminders}
-          onChange={handleNotificationToggle('dailyProgressReminders')}
-        />
-        <PreferenceToggle
-          label="Pet Evolution Notifications"
-          description="Display celebratory modal alerts when a companion evolves."
-          checked={settings.notifications.petEvolutionAlerts}
-          onChange={handleNotificationToggle('petEvolutionAlerts')}
-        />
-        <PreferenceToggle
-          label="Streak Milestone Notifications"
-          description="Display reward alerts when reaching streak milestones."
-          checked={settings.notifications.streakMilestoneAlerts}
-          onChange={handleNotificationToggle('streakMilestoneAlerts')}
-        />
-      </SettingsSection>
+      <AboutSection />
 
       <SettingsSection
         title="General Preferences"
@@ -129,7 +69,7 @@ export function Settings() {
 
       <SettingsSection
         title="Account"
-        description="Manage session actions and future Supabase account options."
+        description="Manage session actions and Supabase account options."
       >
         <AccountActions profile={profile} />
       </SettingsSection>

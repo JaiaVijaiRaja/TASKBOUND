@@ -39,10 +39,17 @@ const TYPE_STYLES = {
 export function ToastViewport({ notifications, onDismiss }) {
   if (!notifications || notifications.length === 0) return null
 
+  const isLightMainApp =
+    typeof document !== 'undefined' &&
+    Boolean(document.querySelector('[data-app-theme="light"]'))
+
   return (
     <div
       aria-label="Notifications"
-      className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 sm:bottom-6 sm:right-6"
+      className={cn(
+        'pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 sm:bottom-6 sm:right-6',
+        isLightMainApp && 'taskbound-theme-light',
+      )}
     >
       {notifications.map((item) => {
         const cfg =
