@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- Soft Silver & Blue Halo -->
+  <circle cx="60" cy="60" r="46" fill="#1E3A8A" opacity="0.35" stroke="#94A3B8" stroke-width="1.5"/>
+
+  <!-- Flowing Royal Blue & Red Mane -->
+  <path d="M46 28 C28 32 22 50 30 64 C24 72 28 84 40 86 L56 40 Z" fill="#2563EB" stroke="#090D16" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M74 30 C92 36 96 58 88 76 C84 84 78 88 70 90 L66 44 Z" fill="#EF4444" stroke="#090D16" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M78 44 Q88 58 80 76" stroke="#FCD34D" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Silver Neck & Side-Profile Head -->
+  <path d="M44 92 C44 74 42 54 34 52 C28 50 28 42 36 36 C44 26 62 24 72 34 C80 42 78 68 78 92 Z" fill="#E2E8F0" stroke="#090D16" stroke-width="2.6" stroke-linejoin="round"/>
+
+  <!-- Ear + Gold Flower Accent -->
+  <path d="M56 26 L58 12 L68 24 Z" fill="#E2E8F0" stroke="#090D16" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="68" cy="28" r="5" fill="#FCD34D" stroke="#090D16" stroke-width="1.8"/>
+  <circle cx="68" cy="28" r="2" fill="#EF4444"/>
+
+  <!-- Spiral Gold Horn -->
+  <path d="M42 29 L30 8 L50 23 Z" fill="#F59E0B" stroke="#090D16" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M36 18 L43 16 M39 23 L46 21" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- Gentle Closed Eye + Rosy Cheek -->
+  <path d="M45 45 Q51 50 57 45" stroke="#090D16" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <ellipse cx="53" cy="53" rx="4" ry="2.2" fill="#EF4444" opacity="0.55"/>
+
+  <!-- Silver Cloud Base -->
+  <path d="M22 96 C22 86 34 82 42 88 C48 80 64 80 70 88 C78 82 94 86 94 96 C94 102 86 106 78 106 H36 C28 106 22 102 22 96 Z" fill="#CBD5E1" stroke="#090D16" stroke-width="2.5"/>
+  <circle cx="28" cy="96" r="3" fill="#38BDF8"/>
+  <circle cx="90" cy="94" r="3" fill="#FCD34D"/>
+</svg>

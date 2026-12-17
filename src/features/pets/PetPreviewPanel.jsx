@@ -1,13 +1,12 @@
 import { Sparkles } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge.jsx'
-import { Card } from '../../components/ui/Card.jsx'
 import { InputField } from '../../components/ui/InputField.jsx'
 import { PrimaryButton } from '../../components/ui/PrimaryButton.jsx'
 import { PetArtwork } from './PetArtwork.jsx'
 import { PET_RARITIES } from './petCatalogue.js'
 
 /**
- * Interactive preview and naming panel for the currently selected pet species.
+ * Interactive glassmorphic preview and naming panel for the currently selected pet species.
  */
 export function PetPreviewPanel({
   pet,
@@ -25,13 +24,27 @@ export function PetPreviewPanel({
   }
 
   return (
-    <Card
-      title="Companion Preview"
-      description="Review your selection and give your companion a name."
-      className="lg:sticky lg:top-8"
-    >
-      <form onSubmit={handleSubmit} noValidate className="space-y-6">
-        <div className="flex flex-col items-center rounded-xl border border-border-subtle bg-bg-secondary/70 p-6 text-center">
+    <section className="relative overflow-hidden rounded-2xl border border-sky-200/30 bg-[#091124]/78 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/15 backdrop-blur-3xl lg:sticky lg:top-24">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white/[0.07] to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/80 to-transparent"
+      />
+
+      <div className="border-b border-white/15 px-6 py-4">
+        <h3 className="font-display text-lg font-semibold text-slate-50">
+          Companion Preview
+        </h3>
+        <p className="text-xs text-slate-200">
+          Review your selection and give your companion a name.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-6 p-6">
+        <div className="flex flex-col items-center rounded-xl border border-white/15 bg-[#060c1a]/70 p-6 text-center shadow-inner shadow-white/[0.05] backdrop-blur-2xl">
           <PetArtwork pet={pet} size="lg" />
 
           <div className="mt-4 space-y-1.5">
@@ -42,15 +55,17 @@ export function PetPreviewPanel({
               <Badge variant="neutral">Stage: {pet.initialStage}</Badge>
             </div>
 
-            <h2 className="pt-1 text-lg font-semibold text-text-primary">
+            <h2 className="font-display pt-1 text-xl font-bold text-text-primary">
               {displayTitle}
             </h2>
             {customName.trim() && (
-              <p className="text-xs text-text-muted">Species: {pet.name}</p>
+              <p className="text-xs font-medium text-sky-300">
+                Species: {pet.name}
+              </p>
             )}
           </div>
 
-          <p className="mt-3 text-xs leading-relaxed text-text-secondary">
+          <p className="mt-3 text-xs leading-relaxed text-slate-200">
             {pet.description}
           </p>
         </div>
@@ -68,11 +83,11 @@ export function PetPreviewPanel({
         <PrimaryButton
           type="submit"
           leftIcon={Sparkles}
-          className="w-full"
+          className="w-full bg-gradient-to-r from-sky-500 via-blue-500 to-violet-500 font-semibold shadow-lg shadow-blue-500/25 hover:from-sky-400 hover:via-blue-400 hover:to-violet-400"
         >
           Confirm Companion
         </PrimaryButton>
       </form>
-    </Card>
+    </section>
   )
 }

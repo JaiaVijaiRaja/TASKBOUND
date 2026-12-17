@@ -1,55 +1,92 @@
-import { Check } from 'lucide-react'
+import { Check, Flame, Lock } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge.jsx'
 import { cn } from '../../utils/cn.js'
 import { PetArtwork } from './PetArtwork.jsx'
 import { PET_RARITIES } from './petCatalogue.js'
 
 /**
- * Selectable species card displaying artwork, name, description, rarity, and selection state.
+ * Selectable species card displaying artwork, name, description, rarity,
+ * and either a selection indicator or a streak-unlock lock state.
  */
-export function PetCard({ pet, isSelected, onSelect }) {
+export function PetCard({ pet, isSelected, isLocked = false, onSelect }) {
   const isMythical = pet.rarity === PET_RARITIES.MYTHICAL
 
   return (
     <button
       type="button"
-      onClick={() => onSelect(pet.id)}
-      aria-pressed={isSelected}
+      disabled={isLocked}
+      onClick={() => {
+        if (!isLocked) onSelect(pet.id)
+      }}
+      aria-pressed={!isLocked ? isSelected : undefined}
+      aria-disabled={isLocked}
       className={cn(
-        'group relative flex h-full w-full flex-col items-start rounded-xl border p-4 text-left transition-all duration-200',
+        'group relative flex h-full w-full flex-col items-start justify-between overflow-hidden rounded-2xl border p-4 text-left backdrop-blur-3xl transition-all duration-200',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
-        isSelected
-          ? 'border-accent-primary bg-bg-elevated shadow-[0_0_0_1px_rgba(59,130,246,0.35)]'
-          : 'border-border-subtle bg-bg-card hover:border-border-strong hover:bg-bg-elevated/60',
+        isLocked
+          ? 'cursor-not-allowed border-white/15 bg-[#070d1d]/72 ring-1 ring-inset ring-white/[0.06] opacity-85'
+          : isSelected
+            ? 'border-sky-400/80 bg-[#0b1530]/82 shadow-[0_12px_36px_rgba(56,189,248,0.22)] ring-1 ring-inset ring-white/20'
+            : 'border-white/15 bg-[#091124]/76 ring-1 ring-inset ring-white/10 hover:border-sky-300/45 hover:bg-[#0d1733]/82',
       )}
     >
-      <div className="flex w-full items-start justify-between gap-3">
-        <PetArtwork pet={pet} size="md" />
-
-        <div className="flex items-center gap-2">
-          <Badge variant={isMythical ? 'secondary' : 'primary'}>
-            {pet.rarity}
-          </Badge>
-          <span
-            aria-hidden="true"
-            className={cn(
-              'flex h-5 w-5 items-center justify-center rounded-full border transition-colors duration-150',
-              isSelected
-                ? 'border-accent-primary bg-accent-primary text-text-primary'
-                : 'border-border-strong bg-bg-secondary text-transparent',
+      <div className="w-full">
+        <div className="flex w-full items-start justify-between gap-3">
+          <div className={cn('relative', isLocked && 'opacity-65')}>
+            <PetArtwork pet={pet} size="md" />
+            {isLocked && (
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-border-strong bg-bg-card text-text-secondary shadow-md"
+              >
+                <Lock className="h-3 w-3" />
+              </span>
             )}
-          >
-            <Check className="h-3 w-3 stroke-[2.5]" />
-          </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Badge variant={isMythical ? 'secondary' : 'primary'}>
+              {pet.rarity}
+            </Badge>
+            {isLocked ? (
+              <span
+                aria-hidden="true"
+                className="flex h-5 w-5 items-center justify-center rounded-full border border-border-strong bg-bg-secondary text-text-muted"
+              >
+                <Lock className="h-3 w-3" />
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'flex h-5 w-5 items-center justify-center rounded-full border transition-colors duration-150',
+                  isSelected
+                    ? 'border-accent-primary bg-accent-primary text-text-primary'
+                    : 'border-border-strong bg-bg-secondary text-transparent',
+                )}
+              >
+                <Check className="h-3 w-3 stroke-[2.5]" />
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-1.5">
+          <h3 className="font-display text-base font-semibold text-slate-50">
+            {pet.name}
+          </h3>
+          <p className="text-xs leading-relaxed text-slate-200">
+            {pet.description}
+          </p>
         </div>
       </div>
 
-      <div className="mt-4 space-y-1.5">
-        <h3 className="text-sm font-semibold text-text-primary">{pet.name}</h3>
-        <p className="text-xs leading-relaxed text-text-secondary">
-          {pet.description}
-        </p>
-      </div>
+      {isLocked && (
+        <div className="mt-3.5 flex w-full items-center gap-1.5 border-t border-border-subtle/70 pt-2.5 text-[11px] font-medium text-violet-300/90">
+          <Flame className="h-3.5 w-3.5 shrink-0 text-amber-400/90" aria-hidden="true" />
+          <span>Locked · Maintain streaks to unlock randomly</span>
+        </div>
+      )}
     </button>
   )
 }

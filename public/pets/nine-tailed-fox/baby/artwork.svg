@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- 9 Fanned Tails (Red + Silver Tips + Blue Accent) -->
+  <path d="M44 74 C14 68 8 44 24 38 C32 44 38 58 46 70 Z" fill="#EF4444" stroke="#090D16" stroke-width="2.2"/>
+  <path d="M48 64 C24 34 32 14 48 16 C52 28 54 46 54 62 Z" fill="#DC2626" stroke="#090D16" stroke-width="2.2"/>
+  <path d="M60 60 C54 24 68 10 80 18 C78 32 72 48 66 62 Z" fill="#EF4444" stroke="#090D16" stroke-width="2.2"/>
+  <path d="M74 68 C88 38 108 38 108 54 C98 62 86 68 74 72 Z" fill="#DC2626" stroke="#090D16" stroke-width="2.2"/>
+  <path d="M76 82 C100 72 110 86 98 98 C88 96 80 90 74 84 Z" fill="#2563EB" stroke="#090D16" stroke-width="2.2"/>
+  <path d="M42 86 C18 86 14 102 32 106 C40 102 44 94 46 86 Z" fill="#2563EB" stroke="#090D16" stroke-width="2.2"/>
+  <!-- Silver tail tips -->
+  <circle cx="20" cy="40" r="4" fill="#E2E8F0"/>
+  <circle cx="44" cy="18" r="4" fill="#E2E8F0"/>
+  <circle cx="75" cy="19" r="4" fill="#E2E8F0"/>
+  <circle cx="104" cy="52" r="4" fill="#E2E8F0"/>
+
+  <!-- Body + Gold Bell Collar -->
+  <ellipse cx="60" cy="84" rx="16" ry="16" fill="#EF4444" stroke="#090D16" stroke-width="2.8"/>
+  <path d="M48 70 Q60 76 72 70" stroke="#2563EB" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="60" cy="76" r="4.5" fill="#FCD34D" stroke="#090D16" stroke-width="1.8"/>
+
+  <!-- Fox Ears -->
+  <path d="M36 44 L28 18 L52 32 Z" fill="#EF4444" stroke="#090D16" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M36 38 L32 24 L46 32 Z" fill="#E2E8F0"/>
+  <path d="M84 44 L92 18 L68 32 Z" fill="#EF4444" stroke="#090D16" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M84 38 L88 24 L74 32 Z" fill="#E2E8F0"/>
+
+  <!-- Head + Silver Cheeks + Gold Forehead Marks -->
+  <path d="M34 50 Q60 28 86 50 Q88 70 60 72 Q32 70 34 50 Z" fill="#EF4444" stroke="#090D16" stroke-width="2.8"/>
+  <path d="M36 56 Q48 56 60 68 Q72 56 84 56 Q80 70 60 72 Q40 70 36 56 Z" fill="#E2E8F0"/>
+  <ellipse cx="60" cy="38" rx="2" ry="4" fill="#FCD34D"/>
+
+  <!-- Eyes -->
+  <circle cx="48" cy="52" r="5.8" fill="#090D16"/>
+  <circle cx="46.5" cy="50" r="2" fill="#FFFFFF"/>
+  <circle cx="50" cy="54" r="1" fill="#38BDF8"/>
+
+  <circle cx="72" cy="52" r="5.8" fill="#090D16"/>
+  <circle cx="70.5" cy="50" r="2" fill="#FFFFFF"/>
+  <circle cx="74" cy="54" r="1" fill="#38BDF8"/>
+
+  <!-- Smile -->
+  <path d="M55 63 Q60 67 65 63" stroke="#090D16" stroke-width="2" stroke-linecap="round" fill="none"/>
+</svg>

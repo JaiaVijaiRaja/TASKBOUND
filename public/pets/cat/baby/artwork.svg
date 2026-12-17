@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- Curly tail (purple + red tip) -->
+  <path d="M38 92 C16 92 10 72 22 62 C29 56 34 64 28 70 C24 74 26 82 38 82" stroke="#090D16" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M38 92 C16 92 10 72 22 62 C29 56 34 64 28 70" stroke="#8B5CF6" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <circle cx="24" cy="64" r="5.5" fill="#EF4444" stroke="#090D16" stroke-width="2.5"/>
+
+  <!-- Body -->
+  <ellipse cx="60" cy="84" rx="22" ry="20" fill="#7C3AED" stroke="#090D16" stroke-width="3"/>
+  <!-- Blue chest tuft -->
+  <path d="M48 76 Q60 92 72 76 Q64 82 60 72 Q56 82 48 76 Z" fill="#38BDF8" stroke="#090D16" stroke-width="2"/>
+  <!-- Red collar -->
+  <path d="M44 69 Q60 76 76 69" stroke="#EF4444" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Paws -->
+  <ellipse cx="47" cy="102" rx="8.5" ry="5.5" fill="#3B82F6" stroke="#090D16" stroke-width="2.5"/>
+  <ellipse cx="73" cy="102" rx="8.5" ry="5.5" fill="#3B82F6" stroke="#090D16" stroke-width="2.5"/>
+
+  <!-- Ears -->
+  <path d="M28 42 L22 14 L48 28 Z" fill="#7C3AED" stroke="#090D16" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 37 L26 20 L42 29 Z" fill="#EF4444"/>
+  <path d="M92 42 L98 14 L72 28 Z" fill="#7C3AED" stroke="#090D16" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M90 37 L94 20 L78 29 Z" fill="#EF4444"/>
+
+  <!-- Head + cheek tufts -->
+  <path d="M24 46 L16 52 L25 56 L19 63 L31 65 Q60 78 89 65 L101 63 L95 56 L104 52 L96 46 Q94 24 60 24 Q26 24 24 46 Z" fill="#8B5CF6" stroke="#090D16" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Big expressive eyes (blue iris + black pupil + white glint) -->
+  <circle cx="43" cy="48" r="11.5" fill="#FFFFFF" stroke="#090D16" stroke-width="2.5"/>
+  <circle cx="43" cy="48" r="8.5" fill="#3B82F6"/>
+  <circle cx="43" cy="48" r="5.2" fill="#090D16"/>
+  <circle cx="40" cy="44" r="2.8" fill="#FFFFFF"/>
+  <circle cx="46" cy="51" r="1.3" fill="#FFFFFF"/>
+
+  <circle cx="77" cy="48" r="11.5" fill="#FFFFFF" stroke="#090D16" stroke-width="2.5"/>
+  <circle cx="77" cy="48" r="8.5" fill="#3B82F6"/>
+  <circle cx="77" cy="48" r="5.2" fill="#090D16"/>
+  <circle cx="74" cy="44" r="2.8" fill="#FFFFFF"/>
+  <circle cx="80" cy="51" r="1.3" fill="#FFFFFF"/>
+
+  <!-- Red nose + cute mouth -->
+  <ellipse cx="60" cy="57" rx="4.2" ry="2.8" fill="#EF4444" stroke="#090D16" stroke-width="1.8"/>
+  <path d="M53 62 Q56.5 66 60 61 Q63.5 66 67 62" stroke="#090D16" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+</svg>

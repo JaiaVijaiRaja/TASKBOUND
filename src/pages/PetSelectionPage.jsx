@@ -8,21 +8,17 @@ import { PetConfirmationModal } from '../features/pets/PetConfirmationModal.jsx'
 import { PetPreviewPanel } from '../features/pets/PetPreviewPanel.jsx'
 import { PET_CATALOGUE, PET_RARITIES } from '../features/pets/petCatalogue.js'
 import { validatePetName } from '../features/pets/petValidation.js'
-import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { useApp } from '../hooks/useApp.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 /**
- * Dedicated first-pet selection page organized by rarity with live preview and naming.
+ * Dedicated first-pet selection page with atmospheric gradient backdrop,
+ * oval neon-glass header, and glassmorphic pet cards.
  */
 export function PetSelectionPage() {
   useDocumentTitle('Choose Your First Pet')
   const navigate = useNavigate()
   const { selectActivePet } = useApp()
-
-  const [selectedPetId, setSelectedPetId] = useState(PET_CATALOGUE[0].id)
-  const [customName, setCustomName] = useState('')
-  const [nameError, setNameError] = useState('')
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
   const normalPets = useMemo(
     () => PET_CATALOGUE.filter((pet) => pet.rarity === PET_RARITIES.NORMAL),
@@ -33,10 +29,24 @@ export function PetSelectionPage() {
     [],
   )
 
-  const selectedPet = useMemo(
-    () => PET_CATALOGUE.find((pet) => pet.id === selectedPetId) ?? PET_CATALOGUE[0],
-    [selectedPetId],
+  const [selectedPetId, setSelectedPetId] = useState(
+    () => normalPets[0]?.id ?? PET_CATALOGUE[0].id,
   )
+  const [customName, setCustomName] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+
+  const selectedPet = useMemo(
+    () => normalPets.find((pet) => pet.id === selectedPetId) ?? normalPets[0],
+    [normalPets, selectedPetId],
+  )
+
+  const handleSelectPet = (petId) => {
+    const isStarterEligible = normalPets.some((pet) => pet.id === petId)
+    if (isStarterEligible) {
+      setSelectedPetId(petId)
+    }
+  }
 
   const handleCustomNameChange = (value) => {
     setCustomName(value)
@@ -65,31 +75,60 @@ export function PetSelectionPage() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">
-      <header className="border-b border-border-subtle bg-bg-secondary/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <BrandMark />
-          <Badge variant="secondary">First Companion</Badge>
-        </div>
-      </header>
+    <div className="relative min-h-screen overflow-x-hidden bg-[#030712] text-text-primary">
+      {/* Heavily blurred atmospheric gradient backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_88%_90%,rgba(147,197,253,0.4)_0%,rgba(37,99,235,0.32)_32%,rgba(15,23,42,0.16)_64%,transparent_84%)] blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_10%_82%,rgba(29,78,216,0.3)_0%,rgba(30,58,138,0.14)_38%,transparent_68%)] blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -right-24 -top-24 h-96 w-96 rounded-full bg-violet-600/20 blur-3xl"
+      />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <div className="mb-8 space-y-2">
-          <h1 className="type-display">Choose Your First Companion</h1>
-          <p className="type-body max-w-2xl">
-            Explore the initial TASKBOUND species, select a companion that fits
-            your journey, and give it a custom name.
+      {/* Floating Oval Neon-Glass Header */}
+      <div className="sticky top-4 z-30 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <header className="flex h-14 items-center justify-between rounded-full border border-sky-400/50 bg-[#091124]/78 px-6 shadow-[0_0_28px_rgba(56,189,248,0.22)] ring-1 ring-inset ring-white/15 backdrop-blur-3xl">
+          <BrandMark />
+          <Badge variant="secondary" className="backdrop-blur-md">
+            First Companion
+          </Badge>
+        </header>
+      </div>
+
+      <main className="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+        <div className="mb-8 space-y-2.5">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">
+            Choose Your{' '}
+            <span className="bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+              First Companion
+            </span>
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
+            Pick one of the four <span className="font-medium text-sky-300">Normal</span>{' '}
+            starters to begin your journey. Maintain daily streaks to unlock rare{' '}
+            <span className="font-medium text-amber-300">Mythical</span> companions
+            randomly.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           <div className="space-y-8 lg:col-span-7 xl:col-span-8">
             <section aria-labelledby="normal-pets-heading" className="space-y-4">
-              <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                <h2 id="normal-pets-heading" className="type-section-heading">
+              <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
+                <h2
+                  id="normal-pets-heading"
+                  className="font-display text-lg font-semibold text-sky-200"
+                >
                   Normal Pets
                 </h2>
-                <span className="type-caption">{normalPets.length} Species</span>
+                <span className="text-xs font-medium text-sky-300/90">
+                  {normalPets.length} Unlocked Starters
+                </span>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -98,18 +137,23 @@ export function PetSelectionPage() {
                     key={pet.id}
                     pet={pet}
                     isSelected={pet.id === selectedPetId}
-                    onSelect={setSelectedPetId}
+                    onSelect={handleSelectPet}
                   />
                 ))}
               </div>
             </section>
 
             <section aria-labelledby="mythical-pets-heading" className="space-y-4">
-              <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                <h2 id="mythical-pets-heading" className="type-section-heading">
+              <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
+                <h2
+                  id="mythical-pets-heading"
+                  className="font-display text-lg font-semibold text-amber-200"
+                >
                   Mythical Pets
                 </h2>
-                <span className="type-caption">{mythicalPets.length} Species</span>
+                <span className="text-xs font-medium text-violet-300/90">
+                  {mythicalPets.length} Locked · Unlock via Streaks
+                </span>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -117,8 +161,9 @@ export function PetSelectionPage() {
                   <PetCard
                     key={pet.id}
                     pet={pet}
-                    isSelected={pet.id === selectedPetId}
-                    onSelect={setSelectedPetId}
+                    isSelected={false}
+                    isLocked
+                    onSelect={handleSelectPet}
                   />
                 ))}
               </div>

@@ -1,31 +1,6 @@
-import {
-  Cat,
-  Crown,
-  Dog,
-  Fish,
-  Flame,
-  Moon,
-  Shield,
-  Sparkles,
-  Star,
-  Wind,
-} from 'lucide-react'
 import { cn } from '../../utils/cn.js'
 import { resolvePetStageArtwork } from './petArtworkResolver.js'
 import { PET_RARITIES } from './petCatalogue.js'
-
-const SPECIES_ICONS = {
-  cat: Cat,
-  dog: Dog,
-  fish: Fish,
-  lion: Crown,
-  phoenix: Flame,
-  unicorn: Star,
-  dragon: Shield,
-  'shadow-wolf': Moon,
-  'nine-tailed-fox': Sparkles,
-  'spirit-deer': Wind,
-}
 
 const SIZE_CLASSES = {
   sm: 'h-12 w-12 rounded-lg',
@@ -33,10 +8,10 @@ const SIZE_CLASSES = {
   lg: 'h-28 w-28 rounded-2xl',
 }
 
-const ICON_SIZE_CLASSES = {
-  sm: 'h-5 w-5',
-  md: 'h-8 w-8',
-  lg: 'h-11 w-11',
+const IMG_SIZE_CLASSES = {
+  sm: 'h-10 w-10',
+  md: 'h-16 w-16',
+  lg: 'h-24 w-24',
 }
 
 const STAGE_RING_OPACITY = {
@@ -48,12 +23,10 @@ const STAGE_RING_OPACITY = {
 }
 
 /**
- * Consistent stage-aware dark-fantasy emblem placeholder for pet species artwork.
- * Uses `resolvePetStageArtwork` so final SVG/PNG assets in public/pets/<species>/<stage>/
- * can drop in cleanly.
+ * Consistent stage-aware companion artwork rendering custom red/black/purple/blue
+ * SVG illustrations for all 10 TASKBOUND species.
  */
 export function PetArtwork({ pet, stage = 'baby', size = 'md', className }) {
-  const Icon = SPECIES_ICONS[pet.id] ?? Sparkles
   const isMythical = pet.rarity === PET_RARITIES.MYTHICAL
   const stageMeta = resolvePetStageArtwork(pet.id, stage)
 
@@ -80,9 +53,11 @@ export function PetArtwork({ pet, stage = 'baby', size = 'md', className }) {
           STAGE_RING_OPACITY[stageMeta.stageOrder] ?? STAGE_RING_OPACITY[1],
         )}
       />
-      <Icon
-        className={cn('relative', ICON_SIZE_CLASSES[size] ?? ICON_SIZE_CLASSES.md)}
-        aria-hidden="true"
+
+      <img
+        src={`/pets/${pet.id}/baby/artwork.svg`}
+        alt={`${pet.name} illustration`}
+        className={cn('relative object-contain', IMG_SIZE_CLASSES[size] ?? IMG_SIZE_CLASSES.md)}
       />
     </div>
   )
