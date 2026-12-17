@@ -101,7 +101,7 @@ export function createAuthService(client = supabase, configured = isSupabaseConf
           user: null,
           session: null,
           needsEmailConfirmation: false,
-          message: formatSupabaseError(error),
+          message: formatSupabaseError(error, { feature: 'auth', operation: 'signup' }),
         }
       }
 

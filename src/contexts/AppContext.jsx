@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { APP_CONFIG } from '../constants/app.js'
 import { activePetService } from '../features/pets/activePetService.js'
 import { processPetEvolution, evolutionService } from '../features/pets/evolutionService.js'
@@ -10,6 +10,13 @@ import { saveCollectionState } from '../features/pets/petCollectionStorage.js'
 import { profileService } from '../features/profile/profileService.js'
 import { saveProfileState } from '../features/profile/profileStorageAdapter.js'
 import { saveProgressionData } from '../features/progression/progressionStorageAdapter.js'
+import {
+  loadXpOutbox,
+  markOutboxCompleted,
+  markOutboxFailed,
+  saveXpOutbox,
+  upsertOutboxEntry,
+} from '../features/progression/xpRecoveryService.js'
 import { XP_TRANSACTION_TYPES } from '../features/progression/xpConstants.js'
 import { xpService } from '../features/progression/xpService.js'
 import { validateTaskXpEligibility } from '../features/progression/xpValidation.js'
@@ -61,7 +68,7 @@ function buildEmptyCollectionState() {
  */
 export function AppProvider({ children }) {
   const { user, isAuthenticated } = useAuth()
-  const { notifyError } = useNotifications()
+  const { notifyError, notifySuccess } = useNotifications()
   const useRemote = isSupabaseConfigured && isAuthenticated && Boolean(user?.id)
 
   const [initialProfile] = useState(() => profileService.getProfile())
@@ -129,11 +136,72 @@ export function AppProvider({ children }) {
   const [isHydrating, setIsHydrating] = useState(false)
   const [syncStatus, setSyncStatus] = useState('idle')
   const [syncError, setSyncError] = useState(null)
+  const [pendingXpRewards, setPendingXpRewards] = useState(() =>
+    isSupabaseConfigured ? [] : loadXpOutbox(),
+  )
+  const [isRecoveringRewards, setIsRecoveringRewards] = useState(false)
+  const isRecoveringRef = useRef(false)
   const [hydrationNonce, setHydrationNonce] = useState(0)
 
   const retryHydration = useCallback(() => {
     setHydrationNonce((n) => n + 1)
   }, [])
+
+  const recoverPendingXpRewards = useCallback(async () => {
+    if (!useRemote || isRecoveringRef.current || pendingXpRewards.length === 0) {
+      return { recoveredCount: 0 }
+    }
+
+    isRecoveringRef.current = true
+    setIsRecoveringRewards(true)
+    let recoveredCount = 0
+    let workingOutbox = [...pendingXpRewards]
+
+    try {
+      for (const item of pendingXpRewards) {
+        await supabaseDataService.enqueueXpReward(user.id, item)
+        const rec = await supabaseDataService.recoverPendingXpReward(
+          item.completionEventId,
+        )
+
+        if (!rec.error && (rec.recovered || rec.alreadyAwarded)) {
+          workingOutbox = markOutboxCompleted(workingOutbox, item.completionEventId)
+          if (rec.recovered) recoveredCount += 1
+        } else if (rec.error) {
+          workingOutbox = markOutboxFailed(
+            workingOutbox,
+            item.completionEventId,
+            rec.error,
+          )
+        }
+      }
+
+      setPendingXpRewards(workingOutbox)
+      saveXpOutbox(workingOutbox)
+
+      if (recoveredCount > 0) {
+        setProgressionError(null)
+        notifySuccess(`Recovered ${recoveredCount} pending XP reward${recoveredCount === 1 ? '' : 's'}.`)
+        retryHydration()
+      }
+    } finally {
+      isRecoveringRef.current = false
+      setIsRecoveringRewards(false)
+    }
+
+    return { recoveredCount }
+  }, [useRemote, user, pendingXpRewards, notifySuccess, retryHydration])
+
+  useEffect(() => {
+    if (!useRemote || pendingXpRewards.length === 0 || typeof window === 'undefined') {
+      return undefined
+    }
+    const handleOnline = () => {
+      recoverPendingXpRewards()
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
+  }, [useRemote, pendingXpRewards.length, recoverPendingXpRewards])
 
   useEffect(() => {
     if (syncError) {
@@ -162,6 +230,7 @@ export function AppProvider({ children }) {
         setStreakError(null)
         setSyncError(null)
         setSyncStatus('idle')
+        setPendingXpRewards([])
         setIsHydrating(false)
       })
       return () => {
@@ -244,6 +313,18 @@ export function AppProvider({ children }) {
       const nextEvo = Array.isArray(data.evolutionHistory) ? data.evolutionHistory : []
       setEvolutionHistory(nextEvo)
       saveEvolutionHistory(nextEvo)
+
+      const localOutbox = loadXpOutbox()
+      const remoteOutbox = Array.isArray(data.pendingXpOutbox) ? data.pendingXpOutbox : []
+      const txEventIds = new Set(nextTx.map((t) => t.completionEventId))
+      let mergedOutbox = [...remoteOutbox]
+      for (const localItem of localOutbox) {
+        if (!txEventIds.has(localItem.completionEventId)) {
+          mergedOutbox = upsertOutboxEntry(mergedOutbox, localItem)
+        }
+      }
+      setPendingXpRewards(mergedOutbox)
+      saveXpOutbox(mergedOutbox)
 
       setSyncStatus('saved')
     })
@@ -629,6 +710,21 @@ export function AppProvider({ children }) {
         if (eligibility.eligible && activePet) {
           const rewardAmount = xpService.calculateTaskReward()
           const completionEventId = eligibility.completionEventId
+          const outboxItem = {
+            completionEventId,
+            taskId: targetTask.id,
+            ownedPetId: activePet.id,
+            xpAmount: rewardAmount,
+            status: 'pending',
+          }
+
+          setPendingXpRewards((prev) => {
+            const next = upsertOutboxEntry(prev, outboxItem)
+            saveXpOutbox(next)
+            return next
+          })
+          await supabaseDataService.enqueueXpReward(user.id, outboxItem)
+
           const { awarded, error: xpErr } =
             await supabaseDataService.recordTaskCompletionXp({
               taskId: targetTask.id,
@@ -638,10 +734,21 @@ export function AppProvider({ children }) {
             })
 
           if (xpErr) {
-            setProgressionError(xpErr)
-            setSyncError(xpErr)
+            setPendingXpRewards((prev) => {
+              const next = markOutboxFailed(prev, completionEventId, xpErr)
+              saveXpOutbox(next)
+              return next
+            })
+            const pendingMsg = 'Your task is saved. XP reward is pending recovery.'
+            setProgressionError(pendingMsg)
+            setSyncError(pendingMsg)
             setSyncStatus('error')
           } else if (awarded) {
+            setPendingXpRewards((prev) => {
+              const next = markOutboxCompleted(prev, completionEventId)
+              saveXpOutbox(next)
+              return next
+            })
             setProgressionError(null)
             const now = new Date().toISOString()
             const newTx = {
@@ -825,12 +932,19 @@ export function AppProvider({ children }) {
           )
 
           for (const milestone of newlyEligible) {
-            if (milestone.rewardType !== 'pet') {
-              await supabaseDataService.recordPetUnlock(user.id, {
-                ownedPetId: null,
-                milestoneId: milestone.id,
-                status: 'bonus_claimed',
-              })
+            const { result: rewardRes, error: rewardErr } =
+              await supabaseDataService.claimStreakPetReward(milestone.id)
+
+            if (rewardErr || !rewardRes) {
+              if (rewardErr) {
+                setCollectionError(rewardErr)
+                setSyncError(rewardErr)
+                setSyncStatus('error')
+              }
+              continue
+            }
+
+            if (rewardRes.status === 'bonus_claimed') {
               latestCollectionState = {
                 ...latestCollectionState,
                 claimedMilestones: [
@@ -852,73 +966,34 @@ export function AppProvider({ children }) {
               continue
             }
 
-            const ownedSpeciesIds = new Set(
-              latestCollectionState.ownedPets.map((p) => p.speciesId),
-            )
-            const eligibleSpecies = PET_CATALOGUE.filter(
-              (sp) =>
-                !ownedSpeciesIds.has(sp.id) &&
-                milestone.rarityFilter.includes(sp.rarity),
-            )
+            if (rewardRes.status === 'pet_unlocked' && rewardRes.pet) {
+              const unlockedPet = rewardRes.pet
+              const matchedSpecies =
+                PET_CATALOGUE.find((sp) => sp.id === unlockedPet.speciesId) ??
+                rewardRes.species ??
+                null
 
-            if (eligibleSpecies.length === 0) {
-              await supabaseDataService.recordPetUnlock(user.id, {
-                ownedPetId: null,
-                milestoneId: milestone.id,
-                status: 'no_eligible_pet',
-              })
-              continue
-            }
-
-            const chosen =
-              eligibleSpecies[Math.floor(Math.random() * eligibleSpecies.length)]
-            const { pet: unlockedPet, error: unlockPetErr } =
-              await supabaseDataService.createUnlockedPet(user.id, {
-                speciesId: chosen.id,
-                customName: chosen.name,
-                milestoneId: milestone.id,
-              })
-
-            if (unlockPetErr || !unlockedPet) {
-              setCollectionError(unlockPetErr || 'Failed to unlock milestone pet.')
-              continue
-            }
-
-            const { error: unlockHistErr } = await supabaseDataService.recordPetUnlock(
-              user.id,
-              {
-                ownedPetId: unlockedPet.id,
-                milestoneId: milestone.id,
+              latestCollectionState = {
+                ...latestCollectionState,
+                ownedPets: [...latestCollectionState.ownedPets, unlockedPet],
+                claimedMilestones: [
+                  ...latestCollectionState.claimedMilestones,
+                  {
+                    milestoneId: milestone.id,
+                    petId: unlockedPet.id,
+                    status: 'pet_unlocked',
+                    claimedAt: unlockedPet.unlockedAt,
+                  },
+                ],
+              }
+              setPendingUnlockEvent({
+                id: unlockedPet.id,
+                milestone,
+                pet: unlockedPet,
+                species: matchedSpecies,
                 status: 'pet_unlocked',
-              },
-            )
-            if (unlockHistErr) {
-              setCollectionError(unlockHistErr)
-              setSyncError(unlockHistErr)
-              setSyncStatus('error')
-              continue
+              })
             }
-
-            latestCollectionState = {
-              ...latestCollectionState,
-              ownedPets: [...latestCollectionState.ownedPets, unlockedPet],
-              claimedMilestones: [
-                ...latestCollectionState.claimedMilestones,
-                {
-                  milestoneId: milestone.id,
-                  petId: unlockedPet.id,
-                  status: 'pet_unlocked',
-                  claimedAt: unlockedPet.unlockedAt,
-                },
-              ],
-            }
-            setPendingUnlockEvent({
-              id: unlockedPet.id,
-              milestone,
-              pet: unlockedPet,
-              species: chosen,
-              status: 'pet_unlocked',
-            })
           }
 
           setCollectionState(latestCollectionState)
@@ -967,6 +1042,9 @@ export function AppProvider({ children }) {
       syncStatus,
       syncError,
       retryHydration,
+      pendingXpRewards,
+      isRecoveringRewards,
+      recoverPendingXpRewards,
       profile,
       profileError,
       updateProfile,
@@ -1005,6 +1083,9 @@ export function AppProvider({ children }) {
       syncStatus,
       syncError,
       retryHydration,
+      pendingXpRewards,
+      isRecoveringRewards,
+      recoverPendingXpRewards,
       profile,
       profileError,
       updateProfile,

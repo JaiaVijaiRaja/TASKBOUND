@@ -75,6 +75,7 @@ export const supabaseDataService = {
         streakRes,
         unlockRes,
         evoRes,
+        outboxRes,
       ] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
         supabase.from('user_preferences').select('*').eq('user_id', userId).maybeSingle(),
@@ -84,6 +85,12 @@ export const supabaseDataService = {
         supabase.from('streak_history').select('*').eq('user_id', userId).order('qualifying_date', { ascending: true }),
         supabase.from('pet_unlock_history').select('*').eq('user_id', userId).order('unlocked_at', { ascending: false }),
         supabase.from('evolution_history').select('*').eq('user_id', userId).order('evolved_at', { ascending: false }),
+        supabase
+          .from('xp_reward_outbox')
+          .select('*')
+          .eq('user_id', userId)
+          .in('status', ['pending', 'processing', 'failed'])
+          .order('created_at', { ascending: true }),
       ])
 
       const firstError =
@@ -94,7 +101,8 @@ export const supabaseDataService = {
         txRes.error ||
         streakRes.error ||
         unlockRes.error ||
-        evoRes.error
+        evoRes.error ||
+        outboxRes.error
 
       if (firstError) {
         return {
@@ -138,6 +146,16 @@ export const supabaseDataService = {
           activeDates: (streakRes.data ?? []).map((s) => s.qualifying_date),
           unlockHistory: (unlockRes.data ?? []).map(mapUnlockHistoryFromDb),
           evolutionHistory: (evoRes.data ?? []).map(mapEvolutionFromDb),
+          pendingXpOutbox: (outboxRes.data ?? []).map((row) => ({
+            completionEventId: row.completion_event_id,
+            taskId: row.task_id,
+            ownedPetId: row.owned_pet_id,
+            xpAmount: row.xp_amount ?? 10,
+            status: row.status,
+            attemptCount: row.attempt_count ?? 0,
+            lastError: row.last_error ?? null,
+            createdAt: row.created_at,
+          })),
         },
         error: null,
       }
@@ -223,80 +241,92 @@ export const supabaseDataService = {
     }
   },
 
-  async createStarterPet(userId, { speciesId, customName, stage = 'Baby' }) {
+  async createStarterPet(userId, { speciesId, customName }) {
     if (!supabase || !userId) return { pet: null, error: null }
+    const { data, error } = await supabase.rpc('claim_starter_pet', {
+      p_species_id: speciesId,
+      p_custom_name: customName.trim(),
+    })
 
-    const existing = await supabase
-      .from('owned_pets')
-      .select('*')
-      .eq('user_id', userId)
-      .order('unlocked_at', { ascending: true })
-      .limit(1)
-
-    if (existing.error) {
-      return { pet: null, error: formatSupabaseError(existing.error) }
+    if (error) {
+      return {
+        pet: null,
+        error: formatSupabaseError(error, { feature: 'pet', operation: 'starter' }),
+      }
     }
-    if (existing.data && existing.data.length > 0) {
-      return { pet: mapOwnedPetFromDb(existing.data[0]), error: null }
-    }
-
-    const { data, error } = await supabase
-      .from('owned_pets')
-      .insert({
-        user_id: userId,
-        species_id: speciesId,
-        custom_name: customName.trim(),
-        current_xp: 0,
-        current_stage: stage,
-        unlock_source: 'starter',
-        is_active: true,
-      })
-      .select()
-      .single()
 
     return {
-      pet: data ? mapOwnedPetFromDb(data) : null,
-      error: error ? formatSupabaseError(error) : null,
+      pet: data?.pet ? mapOwnedPetFromDb(data.pet) : null,
+      error: null,
     }
   },
 
-  async createUnlockedPet(userId, { speciesId, customName, milestoneId }) {
-    if (!supabase || !userId) return { pet: null, error: null }
-    const { data, error } = await supabase
-      .from('owned_pets')
-      .insert({
-        user_id: userId,
-        species_id: speciesId,
-        custom_name: customName.trim(),
-        current_xp: 0,
-        current_stage: 'Baby',
-        unlock_source: `milestone:${milestoneId}`,
-        is_active: false,
-      })
-      .select()
-      .single()
+  async claimStreakPetReward(milestoneId) {
+    if (!supabase) return { result: null, error: null }
+    const { data, error } = await supabase.rpc('claim_streak_pet_reward', {
+      p_milestone_id: milestoneId,
+    })
+
+    if (error) {
+      return {
+        result: null,
+        error: formatSupabaseError(error, { feature: 'pet', operation: 'unlock' }),
+      }
+    }
 
     return {
-      pet: data ? mapOwnedPetFromDb(data) : null,
-      error: error ? formatSupabaseError(error) : null,
+      result: data
+        ? {
+            status: data.status,
+            milestoneId: data.milestoneId,
+            pet: data.pet ? mapOwnedPetFromDb(data.pet) : null,
+            species: data.species ?? null,
+          }
+        : null,
+      error: null,
     }
   },
 
-  async recordPetUnlock(userId, { ownedPetId, milestoneId, status = 'unlocked' }) {
+  async enqueueXpReward(userId, { taskId, ownedPetId, xpAmount, completionEventId }) {
     if (!supabase || !userId) return { error: null }
     const { error } = await supabase
-      .from('pet_unlock_history')
+      .from('xp_reward_outbox')
       .upsert(
         {
           user_id: userId,
-          owned_pet_id: ownedPetId ?? null,
-          milestone_id: milestoneId,
-          status,
+          task_id: taskId,
+          owned_pet_id: ownedPetId,
+          xp_amount: xpAmount,
+          completion_event_id: completionEventId,
+          status: 'pending',
         },
-        { onConflict: 'user_id,milestone_id', ignoreDuplicates: true },
+        { onConflict: 'user_id,completion_event_id', ignoreDuplicates: true },
       )
     return {
-      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+      error: error
+        ? formatSupabaseError(error, { feature: 'progression', operation: 'xp' })
+        : null,
+    }
+  },
+
+  async recoverPendingXpReward(completionEventId) {
+    if (!supabase) return { recovered: false, alreadyAwarded: false, error: null }
+    const { data, error } = await supabase.rpc('recover_pending_xp_reward', {
+      p_completion_event_id: completionEventId,
+    })
+    if (error) {
+      return {
+        recovered: false,
+        alreadyAwarded: false,
+        error: formatSupabaseError(error, { feature: 'progression', operation: 'xp' }),
+      }
+    }
+    return {
+      recovered: Boolean(data?.recovered),
+      alreadyAwarded: Boolean(data?.alreadyAwarded),
+      ownedPetId: data?.ownedPetId ?? null,
+      xpAmount: data?.xpAmount ?? 10,
+      error: null,
     }
   },
 

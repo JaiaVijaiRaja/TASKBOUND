@@ -25,6 +25,9 @@ export function AppLayout() {
     isHydrating,
     syncError,
     retryHydration,
+    pendingXpRewards,
+    isRecoveringRewards,
+    recoverPendingXpRewards,
     settings,
     updateSettings,
     pendingUnlockEvent,
@@ -113,6 +116,24 @@ export function AppLayout() {
                 <span>{syncError}</span>
                 <SecondaryButton size="sm" onClick={retryHydration}>
                   Retry Sync
+                </SecondaryButton>
+              </div>
+            )}
+            {pendingXpRewards?.length > 0 && (
+              <div
+                role="status"
+                className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/35 bg-warning/10 px-4 py-3 text-xs text-warning"
+              >
+                <span>
+                  {pendingXpRewards.length} pending XP reward
+                  {pendingXpRewards.length === 1 ? '' : 's'} waiting to sync.
+                </span>
+                <SecondaryButton
+                  size="sm"
+                  disabled={isRecoveringRewards}
+                  onClick={recoverPendingXpRewards}
+                >
+                  {isRecoveringRewards ? 'Recovering...' : 'Recover Rewards'}
                 </SecondaryButton>
               </div>
             )}

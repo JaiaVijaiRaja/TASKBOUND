@@ -154,12 +154,27 @@ export function normalizeError(error, context = {}) {
     }
   }
 
-  if (lower.includes('user already registered')) {
+  if (lower.includes('user already registered') || code === 'user_already_exists') {
     return {
       id,
       category: ERROR_CATEGORIES.AUTH,
       code,
       message: USER_ERROR_MESSAGES[ERROR_CATEGORIES.AUTH].emailAlreadyRegistered,
+      technicalMessage: rawMessage,
+      feature,
+      operation,
+      timestamp,
+      retryable: false,
+      isOffline: false,
+    }
+  }
+
+  if (code === 'email_address_invalid' || lower.includes('unable to validate email address')) {
+    return {
+      id,
+      category: ERROR_CATEGORIES.AUTH,
+      code,
+      message: USER_ERROR_MESSAGES[ERROR_CATEGORIES.AUTH].invalidEmail,
       technicalMessage: rawMessage,
       feature,
       operation,
@@ -184,12 +199,64 @@ export function normalizeError(error, context = {}) {
     }
   }
 
-  if (lower.includes('rate limit') || lower.includes('too many requests') || status === 429) {
+  if (
+    code === 'over_email_send_rate_limit' ||
+    lower.includes('rate limit') ||
+    lower.includes('too many requests') ||
+    status === 429
+  ) {
     return {
       id,
       category: ERROR_CATEGORIES.AUTH,
       code,
       message: USER_ERROR_MESSAGES[ERROR_CATEGORIES.AUTH].rateLimited,
+      technicalMessage: rawMessage,
+      feature,
+      operation,
+      timestamp,
+      retryable: true,
+      isOffline: false,
+    }
+  }
+
+  if (lower.includes('sending confirmation') || lower.includes('sending email')) {
+    return {
+      id,
+      category: ERROR_CATEGORIES.AUTH,
+      code,
+      message:
+        'Unable to send the verification email right now (email limit or mail server issue). Please try again shortly.',
+      technicalMessage: rawMessage,
+      feature,
+      operation,
+      timestamp,
+      retryable: true,
+      isOffline: false,
+    }
+  }
+
+  if (lower.includes('signups not allowed') || lower.includes('signup is disabled')) {
+    return {
+      id,
+      category: ERROR_CATEGORIES.AUTH,
+      code,
+      message: 'New account signups are currently disabled in Supabase Auth settings.',
+      technicalMessage: rawMessage,
+      feature,
+      operation,
+      timestamp,
+      retryable: false,
+      isOffline: false,
+    }
+  }
+
+  if (lower.includes('database error saving new user')) {
+    return {
+      id,
+      category: ERROR_CATEGORIES.DATABASE,
+      code,
+      message:
+        'Could not initialize your user profile in the database. Check Supabase Auth & profiles trigger logs.',
       technicalMessage: rawMessage,
       feature,
       operation,

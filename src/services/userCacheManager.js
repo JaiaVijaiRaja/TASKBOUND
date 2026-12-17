@@ -6,6 +6,7 @@ const USER_SCOPED_STORAGE_KEYS = [
   'taskbound_tasks_v1',
   'taskbound_pet_collection_v1',
   'taskbound_progression_v1',
+  'taskbound_xp_outbox_v1',
   'taskbound_streaks_v1',
   'taskbound_evolution_v1',
   'taskbound_profile_v1',
