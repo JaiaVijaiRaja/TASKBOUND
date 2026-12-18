@@ -1,19 +1,15 @@
-import { useState } from 'react'
-import { LogOut, Trash2, User } from 'lucide-react'
+import { LogOut, User } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { Modal } from '../../components/ui/Modal.jsx'
-import { PrimaryButton } from '../../components/ui/PrimaryButton.jsx'
 import { SecondaryButton } from '../../components/ui/SecondaryButton.jsx'
 import { ROUTES } from '../../constants/app.js'
 import { useAuth } from '../../hooks/useAuth.js'
 
 /**
- * Account summary and sign-out / delete-account actions.
+ * Account summary and sign-out action.
  */
 export function AccountActions({ profile }) {
   const navigate = useNavigate()
   const { signOut, isConfigured } = useAuth()
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
 
   const handleSignOut = async () => {
     await signOut()
@@ -47,38 +43,7 @@ export function AccountActions({ profile }) {
         >
           {isConfigured ? 'Sign Out' : 'Sign Out (Preview)'}
         </SecondaryButton>
-
-        <SecondaryButton
-          size="sm"
-          leftIcon={Trash2}
-          onClick={() => setIsDeleteModalOpen(true)}
-          className="border-error/30 text-error hover:border-error/60 hover:bg-error/10"
-        >
-          Delete Account
-        </SecondaryButton>
       </div>
-
-      <p className="text-xs text-text-muted">
-        Note: Real authentication, email updates, and account deletion will be
-        enabled once Supabase integration is connected.
-      </p>
-
-      <Modal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        title="Account Deletion Unavailable"
-        description="Requires Supabase Authentication"
-        footer={
-          <PrimaryButton size="sm" onClick={() => setIsDeleteModalOpen(false)}>
-            Understood
-          </PrimaryButton>
-        }
-      >
-        <p className="type-body">
-          Account deletion is a placeholder in this local-preferences session
-          and will be enabled when Supabase authentication is integrated.
-        </p>
-      </Modal>
     </div>
   )
 }

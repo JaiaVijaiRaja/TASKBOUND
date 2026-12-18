@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Mail, User } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.js'
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
@@ -18,6 +18,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 export function SignUpPage() {
   useDocumentTitle('Create Account')
   const navigate = useNavigate()
+  const location = useLocation()
   const curtain = useAuthCurtain()
 
   const [form, setForm] = useState({
@@ -28,7 +29,15 @@ export function SignUpPage() {
     acceptedTerms: false,
   })
   const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState(null)
+  const [status, setStatus] = useState(() =>
+    location.state?.accountDeleted
+      ? {
+          variant: 'success',
+          message:
+            'Your TASKBOUND account and all associated data have been permanently deleted.',
+        }
+      : null,
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleFieldChange = (field) => (event) => {

@@ -309,6 +309,67 @@ export const supabaseDataService = {
     }
   },
 
+  async deleteOwnAccount({ confirmation, email, password }) {
+    if (!supabase) {
+      return { deleted: false, error: 'Supabase is not configured.' }
+    }
+
+    // Re-authenticate with current password before invoking permanent deletion
+    if (email && password) {
+      const { error: reauthError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+      if (reauthError) {
+        return {
+          deleted: false,
+          error: formatSupabaseError(reauthError, {
+            feature: 'auth',
+            operation: 'reauthenticate',
+          }),
+        }
+      }
+    }
+
+    try {
+      const { data, error } = await supabase.functions.invoke('delete-account', {
+        body: { confirmation },
+      })
+
+      if (error) {
+        const msg = String(error.message || '').toLowerCase()
+        if (msg.includes('failed to send a request') || msg.includes('relay')) {
+          return {
+            deleted: false,
+            error:
+              'Account deletion service is currently unavailable. Ensure the delete-account Edge Function is deployed.',
+          }
+        }
+        return {
+          deleted: false,
+          error: formatSupabaseError(error, {
+            feature: 'profile_settings',
+            operation: 'settings',
+          }),
+        }
+      }
+
+      if (data?.error) {
+        return { deleted: false, error: String(data.error) }
+      }
+
+      return { deleted: Boolean(data?.deleted), error: null }
+    } catch (err) {
+      return {
+        deleted: false,
+        error: formatSupabaseError(err, {
+          feature: 'profile_settings',
+          operation: 'settings',
+        }),
+      }
+    }
+  },
+
   async recoverPendingXpReward(completionEventId) {
     if (!supabase) return { recovered: false, alreadyAwarded: false, error: null }
     const { data, error } = await supabase.rpc('recover_pending_xp_reward', {
