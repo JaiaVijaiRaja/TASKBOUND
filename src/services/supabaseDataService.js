@@ -391,51 +391,42 @@ export const supabaseDataService = {
     }
   },
 
-  async recordStreakDay(userId, { qualifyingDate, completionEventId }) {
-    if (!supabase || !userId) return { error: null }
-    const { error } = await supabase
-      .from('streak_history')
-      .upsert(
-        {
-          user_id: userId,
-          qualifying_date: qualifyingDate,
-          completion_event_id: completionEventId ?? null,
-        },
-        { onConflict: 'user_id,qualifying_date', ignoreDuplicates: true },
-      )
+  async recordTaskCompletionStreak(taskId, timeZone = 'UTC') {
+    if (!supabase || !taskId) return { recorded: false, qualifyingDate: null, error: null }
+    const { data, error } = await supabase.rpc('record_task_completion_streak', {
+      p_task_id: taskId,
+      p_timezone: timeZone || 'UTC',
+    })
     return {
-      error: error ? formatSupabaseError(error, { feature: 'task', operation: 'delete' }) : null,
+      recorded: Boolean(data?.recorded),
+      qualifyingDate: data?.qualifyingDate ?? null,
+      error: error
+        ? formatSupabaseError(error, { feature: 'progression', operation: 'streak' })
+        : null,
     }
   },
 
-  async recordPetEvolution(userId, { ownedPetId, newStage, events }) {
-    if (!supabase || !userId) return { error: null }
-
-    if (Array.isArray(events) && events.length > 0) {
-      const rows = events.map((ev) => ({
-        user_id: userId,
-        owned_pet_id: ownedPetId,
-        previous_stage: ev.previousStage,
-        new_stage: ev.newStage,
-        event_key: ev.eventKey,
-        total_xp: ev.totalXp,
-        evolved_at: ev.evolvedAt,
-      }))
-      const { error: histError } = await supabase
-        .from('evolution_history')
-        .upsert(rows, { onConflict: 'user_id,event_key', ignoreDuplicates: true })
-      if (histError) {
-        return { error: formatSupabaseError(histError) }
+  async evaluatePetEvolution(ownedPetId) {
+    if (!supabase || !ownedPetId) {
+      return { evolved: false, newStage: null, events: [], error: null }
+    }
+    const { data, error } = await supabase.rpc('evaluate_owned_pet_evolution', {
+      p_owned_pet_id: ownedPetId,
+    })
+    if (error) {
+      return {
+        evolved: false,
+        newStage: null,
+        events: [],
+        error: formatSupabaseError(error, { feature: 'pet', operation: 'evolve' }),
       }
     }
-
-    const { error: petError } = await supabase
-      .from('owned_pets')
-      .update({ current_stage: newStage })
-      .eq('id', ownedPetId)
-      .eq('user_id', userId)
-
-    return { error: petError ? formatSupabaseError(petError) : null }
+    return {
+      evolved: Boolean(data?.evolved),
+      newStage: data?.newStage ?? null,
+      events: Array.isArray(data?.events) ? data.events : [],
+      error: null,
+    }
   },
 
   async updateProfile(userId, { displayName, avatarId }) {

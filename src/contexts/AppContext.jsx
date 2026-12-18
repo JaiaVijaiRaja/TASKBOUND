@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { APP_CONFIG } from '../constants/app.js'
 import { activePetService } from '../features/pets/activePetService.js'
-import { processPetEvolution, evolutionService } from '../features/pets/evolutionService.js'
+import { evolutionService } from '../features/pets/evolutionService.js'
 import { saveEvolutionHistory } from '../features/pets/evolutionStorageAdapter.js'
 import { STREAK_MILESTONES } from '../features/pets/milestoneConfig.js'
 import { PET_CATALOGUE } from '../features/pets/petCatalogue.js'
@@ -776,35 +776,26 @@ export function AppProvider({ children }) {
             setXpTransactions(nextTx)
             setPetProgressMap(nextProgressMap)
 
-            let updatedPet = { ...activePet, currentXp: newXp }
-            const evoResult = processPetEvolution({
-              ownedPet: updatedPet,
-              evolutionHistory,
-              timestamp: now,
-            })
+            let updatedPet = {
+              ...activePet,
+              currentXp: newXp,
+              lifetimeXp: Math.max(activePet.lifetimeXp ?? 0, newXp),
+            }
 
-            if (evoResult.evolved && evoResult.newEvents.length > 0) {
-              const { error: evoErr } = await supabaseDataService.recordPetEvolution(
-                user.id,
-                {
-                  ownedPetId: activePet.id,
-                  newStage: evoResult.updatedPet.stage,
-                  events: evoResult.newEvents,
-                },
-              )
-              if (evoErr) {
-                setCollectionError(evoErr)
-              } else {
-                updatedPet = evoResult.updatedPet
-                nextProgressMap[activePet.id] = {
-                  ...nextProgressMap[activePet.id],
-                  stage: updatedPet.stage,
-                }
-                setEvolutionHistory(evoResult.evolutionHistory)
-                saveEvolutionHistory(evoResult.evolutionHistory)
-                setPendingEvolutionEvent(
-                  evoResult.newEvents[evoResult.newEvents.length - 1],
-                )
+            const evoRes = await supabaseDataService.evaluatePetEvolution(activePet.id)
+            if (evoRes.error) {
+              setCollectionError(evoRes.error)
+            } else if (evoRes.newStage && evoRes.newStage !== updatedPet.stage) {
+              updatedPet = { ...updatedPet, stage: evoRes.newStage }
+              nextProgressMap[activePet.id] = {
+                ...nextProgressMap[activePet.id],
+                stage: updatedPet.stage,
+              }
+              if (evoRes.events.length > 0) {
+                const nextEvoHistory = [...evoRes.events, ...evolutionHistory]
+                setEvolutionHistory(nextEvoHistory)
+                saveEvolutionHistory(nextEvoHistory)
+                setPendingEvolutionEvent(evoRes.events[evoRes.events.length - 1])
               }
             }
 
@@ -896,13 +887,11 @@ export function AppProvider({ children }) {
 
       if (streakEval.updated) {
         if (useRemote) {
-          const { error: streakErr } = await supabaseDataService.recordStreakDay(
-            user.id,
-            {
-              qualifyingDate: streakEval.streakState.lastQualifyingDate,
-              completionEventId: updatedTask.id,
-            },
-          )
+          const { error: streakErr } =
+            await supabaseDataService.recordTaskCompletionStreak(
+              updatedTask.id,
+              streakState?.timeZone || settings?.timeZone || getUserTimeZone(),
+            )
           if (streakErr) {
             setStreakError(streakErr)
             setSyncStatus('error')
@@ -1029,6 +1018,7 @@ export function AppProvider({ children }) {
       xpTransactions,
       petProgressMap,
       streakState,
+      settings,
       collectionState,
       evolutionHistory,
     ],
