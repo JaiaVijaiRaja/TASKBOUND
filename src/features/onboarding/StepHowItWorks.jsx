@@ -1,4 +1,5 @@
 import { CheckSquare, Sparkles, Zap } from 'lucide-react'
+import { useResponsiveExperience } from '../../hooks/useResponsiveExperience.js'
 import { cn } from '../../utils/cn.js'
 import { HOW_IT_WORKS_ITEMS } from './onboardingConstants.js'
 
@@ -30,30 +31,42 @@ const TITLE_ACCENT = {
  * Onboarding Step 2: Explains Tasks, XP, and Companion Pets.
  */
 export function StepHowItWorks() {
+  const { isMobile } = useResponsiveExperience()
+
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 sm:space-y-6">
       <div className="space-y-2">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+        <h1 className="wrap-safe font-display text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
           How{' '}
-          <span className="bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+          <span
+            className={cn(
+              'bg-clip-text text-transparent',
+              isMobile
+                ? 'bg-gradient-to-r from-violet-200 via-purple-200 to-[#E8C97A]'
+                : 'bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400',
+            )}
+          >
             TASKBOUND
           </span>{' '}
           Works
         </h1>
-        <p className="text-sm leading-relaxed text-slate-200">
+        <p className="wrap-safe text-sm leading-relaxed text-slate-200">
           Three connected pillars turn everyday consistency into steady RPG
           progression.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3 md:gap-4">
         {HOW_IT_WORKS_ITEMS.map((item) => {
           const Icon = ICON_MAP[item.icon]
           return (
             <div
               key={item.key}
               className={cn(
-                'flex flex-col justify-between rounded-xl border border-white/15 bg-[#070d1d]/55 p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl transition-colors duration-200',
+                'flex min-w-0 flex-col justify-between rounded-xl border p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl transition-colors duration-200',
+                isMobile
+                  ? 'border-[#D4AF5F]/25 bg-[#110920]/85'
+                  : 'border-white/15 bg-[#070d1d]/55',
                 CARD_TOP_BORDER[item.accent] ?? CARD_TOP_BORDER.primary,
               )}
             >

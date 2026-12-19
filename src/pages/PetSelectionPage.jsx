@@ -10,6 +10,8 @@ import { PET_CATALOGUE, PET_RARITIES } from '../features/pets/petCatalogue.js'
 import { validatePetName } from '../features/pets/petValidation.js'
 import { useApp } from '../hooks/useApp.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+import { useResponsiveExperience } from '../hooks/useResponsiveExperience.js'
+import { cn } from '../utils/cn.js'
 
 /**
  * Dedicated first-pet selection page with atmospheric gradient backdrop,
@@ -18,6 +20,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 export function PetSelectionPage() {
   useDocumentTitle('Choose Your First Pet')
   const navigate = useNavigate()
+  const { isMobile } = useResponsiveExperience()
   const { selectActivePet } = useApp()
 
   const normalPets = useMemo(
@@ -80,41 +83,87 @@ export function PetSelectionPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#030712] text-text-primary">
-      {/* Heavily blurred atmospheric gradient backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_88%_90%,rgba(147,197,253,0.4)_0%,rgba(37,99,235,0.32)_32%,rgba(15,23,42,0.16)_64%,transparent_84%)] blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_10%_82%,rgba(29,78,216,0.3)_0%,rgba(30,58,138,0.14)_38%,transparent_68%)] blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -right-24 -top-24 h-96 w-96 rounded-full bg-violet-600/20 blur-3xl"
-      />
+    <div
+      data-pet-selection-experience={isMobile ? 'mobile-nebula' : 'standard'}
+      className={cn(
+        'relative min-h-screen overflow-x-clip text-text-primary',
+        isMobile
+          ? 'bg-[#0B0614] pb-[env(safe-area-inset-bottom)]'
+          : 'bg-[#030712]',
+      )}
+    >
+      {/* Atmospheric gradient backdrop */}
+      {isMobile ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.22)_0%,rgba(88,28,135,0.16)_42%,transparent_75%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_88%_88%,rgba(212,175,95,0.10)_0%,transparent_52%)]"
+          />
+        </>
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_88%_90%,rgba(147,197,253,0.4)_0%,rgba(37,99,235,0.32)_32%,rgba(15,23,42,0.16)_64%,transparent_84%)] blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_10%_82%,rgba(29,78,216,0.3)_0%,rgba(30,58,138,0.14)_38%,transparent_68%)] blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed -right-24 -top-24 h-96 w-96 rounded-full bg-violet-600/20 blur-3xl"
+          />
+        </>
+      )}
 
-      {/* Floating Oval Neon-Glass Header */}
+      {/* Floating Oval Header */}
       <div className="sticky top-4 z-30 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <header className="flex h-14 items-center justify-between gap-2 rounded-full border border-sky-400/50 bg-[#091124]/78 px-4 shadow-[0_0_28px_rgba(56,189,248,0.22)] ring-1 ring-inset ring-white/15 backdrop-blur-3xl sm:px-6">
+        <header
+          className={cn(
+            'flex h-14 items-center justify-between gap-2 rounded-full border px-4 ring-1 ring-inset ring-white/15 backdrop-blur-3xl sm:px-6',
+            isMobile
+              ? 'border-[#D4AF5F]/45 bg-[#160D28]/90 shadow-[0_0_24px_rgba(139,92,246,0.22)]'
+              : 'border-sky-400/50 bg-[#091124]/78 shadow-[0_0_28px_rgba(56,189,248,0.22)]',
+          )}
+        >
           <BrandMark compactOnNarrow />
-          <Badge variant="secondary" className="shrink-0 backdrop-blur-md">
+          <Badge
+            variant="secondary"
+            className={cn(
+              'shrink-0 backdrop-blur-md',
+              isMobile && 'border-[#D4AF5F]/40 bg-[#21133B] text-[#F4DDA0]',
+            )}
+          >
             First Companion
           </Badge>
         </header>
       </div>
 
-      <main className="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pt-10 lg:px-8">
-        <div className="mb-8 space-y-2.5">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pt-10 lg:px-8">
+        <div className="mb-6 space-y-2.5 sm:mb-8">
+          <h1 className="wrap-safe font-display text-2xl font-bold tracking-tight text-text-primary sm:text-4xl">
             Choose Your{' '}
-            <span className="bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+            <span
+              className={cn(
+                'bg-clip-text text-transparent',
+                isMobile
+                  ? 'bg-gradient-to-r from-violet-200 via-purple-200 to-[#E8C97A]'
+                  : 'bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400',
+              )}
+            >
               First Companion
             </span>
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
-            Pick one of the four <span className="font-medium text-sky-300">Normal</span>{' '}
+          <p className="wrap-safe max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
+            Pick one of the four{' '}
+            <span className={cn('font-medium', isMobile ? 'text-[#F4DDA0]' : 'text-sky-300')}>
+              Normal
+            </span>{' '}
             starters to begin your journey. Maintain daily streaks to unlock rare{' '}
             <span className="font-medium text-amber-300">Mythical</span> companions
             randomly.

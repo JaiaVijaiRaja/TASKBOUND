@@ -1,6 +1,8 @@
 import { BrandMark } from '../../components/common/BrandMark.jsx'
 import { Badge } from '../../components/ui/Badge.jsx'
 import { ProgressBar } from '../../components/ui/ProgressBar.jsx'
+import { useResponsiveExperience } from '../../hooks/useResponsiveExperience.js'
+import { MobileNebulaShell } from './MobileNebulaShell.jsx'
 
 /**
  * Centered responsive shell for the multi-step onboarding flow
@@ -13,6 +15,52 @@ export function OnboardingLayout({
   children,
   footer,
 }) {
+  const { isMobile } = useResponsiveExperience()
+
+  if (isMobile) {
+    return (
+      <MobileNebulaShell>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <BrandMark compactOnNarrow />
+            <Badge
+              variant="secondary"
+              className="border-[#D4AF5F]/40 bg-[#1B1130]/90 text-[#F4DDA0]"
+            >
+              Step {currentStep} of {totalSteps}
+            </Badge>
+          </div>
+
+          <ProgressBar
+            value={currentStep}
+            max={totalSteps}
+            label={stepTitle}
+            valueText={`${Math.round((currentStep / totalSteps) * 100)}%`}
+            variant="secondary"
+            className="[&_span]:text-slate-200"
+          />
+
+          <section className="relative min-w-0 overflow-hidden rounded-2xl border border-[#D4AF5F]/35 bg-[#160D28]/90 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF5F]/70 to-transparent"
+            />
+
+            <div className="relative z-10 min-w-0">
+              {children}
+
+              {footer && (
+                <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-white/10 pt-5">
+                  {footer}
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </MobileNebulaShell>
+    )
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col justify-center overflow-x-hidden bg-[#030712] px-4 py-8 sm:px-6 lg:px-8">
       {/* Layered atmospheric gradient & heavy blur */}
