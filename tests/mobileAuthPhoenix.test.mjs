@@ -1,0 +1,72 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+
+function readSrc(relPath) {
+  return fs.readFileSync(path.resolve(relPath), 'utf8')
+}
+
+test('MobileAuthLayout uses actual BrandMark and black-and-gold ivory styling', () => {
+  const source = readSrc('src/features/authentication/MobileAuthLayout.jsx')
+  assert.ok(source.includes('<BrandMark />'))
+  assert.ok(source.includes('bg-[#090806]'))
+  assert.ok(source.includes('bg-[#FAF0D7]'))
+  assert.ok(source.includes('font-serif'))
+})
+
+test('Mobile Sign-In and Sign-Up are strictly gated on isMobile and preserve Desktop/Tablet AuthLayout', () => {
+  const loginSource = readSrc('src/pages/auth/LoginPage.jsx')
+  const signUpSource = readSrc('src/pages/auth/SignUpPage.jsx')
+
+  assert.ok(loginSource.includes('useResponsiveExperience'))
+  assert.ok(loginSource.includes('if (isMobile)'))
+  assert.ok(loginSource.includes('<MobileAuthLayout'))
+  assert.ok(loginSource.includes('<AuthLayout'))
+  assert.ok(loginSource.includes('<DragonCompanion />'))
+  assert.ok(loginSource.includes('ROUTES.FORGOT_PASSWORD'))
+
+  assert.ok(signUpSource.includes('useResponsiveExperience'))
+  assert.ok(signUpSource.includes('if (isMobile)'))
+  assert.ok(signUpSource.includes('<MobileAuthLayout'))
+  assert.ok(signUpSource.includes('<AuthLayout'))
+  assert.ok(signUpSource.includes('<DragonCompanion />'))
+})
+
+test('Mobile auth UI excludes Continue with Google, Vault, 2FA, and Sync', () => {
+  const files = [
+    'src/features/authentication/MobileAuthLayout.jsx',
+    'src/features/authentication/MobileAuthFields.jsx',
+    'src/pages/auth/LoginPage.jsx',
+    'src/pages/auth/SignUpPage.jsx',
+  ]
+
+  const forbiddenTerms = ['Continue with Google', 'Vault', '2FA', 'Sync']
+  for (const file of files) {
+    const content = readSrc(file)
+    for (const term of forbiddenTerms) {
+      assert.equal(
+        content.includes(term),
+        false,
+        `Expected ${file} not to contain "${term}"`,
+      )
+    }
+  }
+})
+
+test('Sign-Up page and validation exclude Terms & Conditions across all experiences', async () => {
+  const { validateSignUpForm } = await import(
+    '../src/features/authentication/authValidation.js'
+  )
+  const signUpSource = readSrc('src/pages/auth/SignUpPage.jsx')
+  assert.equal(signUpSource.includes('Terms & Conditions'), false)
+  assert.equal(signUpSource.includes('acceptedTerms'), false)
+
+  const errors = validateSignUpForm({
+    fullName: 'Aria Vance',
+    email: 'aria@example.com',
+    password: 'StrongPassword123',
+    confirmPassword: 'StrongPassword123',
+  })
+  assert.deepEqual(errors, {})
+})

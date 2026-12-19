@@ -5,12 +5,20 @@ import { Checkbox, InputField, PrimaryButton } from '../../components/ui/index.j
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import {
+  MobileAuthButton,
+  MobileAuthCheckbox,
+  MobileAuthInput,
+  MobileAuthPasswordInput,
+} from '../../features/authentication/MobileAuthFields.jsx'
+import { MobileAuthLayout } from '../../features/authentication/MobileAuthLayout.jsx'
 import { DragonCompanion } from '../../features/authentication/components/DragonCompanion.jsx'
 import { useAuthCurtain } from '../../features/authentication/authCurtainContext.js'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
 import { authService } from '../../features/authentication/authService.js'
 import { validateLoginForm } from '../../features/authentication/authValidation.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
+import { useResponsiveExperience } from '../../hooks/useResponsiveExperience.js'
 
 /**
  * Login page with client-side validation and simulated submission feedback.
@@ -19,6 +27,7 @@ export function LoginPage() {
   useDocumentTitle('Sign In')
   const navigate = useNavigate()
   const curtain = useAuthCurtain()
+  const { isMobile } = useResponsiveExperience()
 
   const [form, setForm] = useState({
     email: '',
@@ -61,6 +70,87 @@ export function LoginPage() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const handleCreateAccountClick = (event) => {
+    if (curtain?.navigateWithCurtain) {
+      event.preventDefault()
+      curtain.navigateWithCurtain(ROUTES.SIGNUP)
+    }
+  }
+
+  if (isMobile) {
+    return (
+      <MobileAuthLayout
+        title="Welcome Back"
+        subtitle="Sign in with your email and password to continue your journey."
+        footer={
+          <>
+            Don&apos;t have an account?{' '}
+            <Link
+              to={ROUTES.SIGNUP}
+              onClick={handleCreateAccountClick}
+              className="font-semibold text-[#D4AF5F] underline underline-offset-4 transition-colors hover:text-[#E8C97A]"
+            >
+              Create Account
+            </Link>
+          </>
+        }
+      >
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <AuthAlert
+            variant={status?.variant}
+            message={status?.message}
+            className={
+              status?.variant === 'success'
+                ? '!border-[#15803D]/35 !bg-[#15803D]/10 !text-[#15803D]'
+                : '!border-[#B91C1C]/35 !bg-[#B91C1C]/10 !text-[#B91C1C]'
+            }
+          />
+
+          <MobileAuthInput
+            type="email"
+            label="Email Address"
+            placeholder="you@example.com"
+            autoComplete="email"
+            leftIcon={Mail}
+            value={form.email}
+            onChange={handleFieldChange('email')}
+            error={errors.email}
+          />
+
+          <MobileAuthPasswordInput
+            label="Password"
+            placeholder="Enter password"
+            autoComplete="current-password"
+            value={form.password}
+            onChange={handleFieldChange('password')}
+            error={errors.password}
+            labelAction={
+              <Link
+                to={ROUTES.FORGOT_PASSWORD}
+                className="text-xs font-semibold text-[#8A6623] underline underline-offset-2 transition-colors hover:text-[#6B4E18]"
+              >
+                Forgot password?
+              </Link>
+            }
+          />
+
+          <div className="flex items-center justify-between pt-0.5">
+            <MobileAuthCheckbox
+              label="Remember me"
+              checked={form.rememberMe}
+              onChange={handleFieldChange('rememberMe')}
+            />
+          </div>
+
+          <MobileAuthButton type="submit" loading={isSubmitting} className="mt-1">
+            <span>Sign In</span>
+            <ArrowRight className="h-4 w-4 text-[#D4AF5F]" aria-hidden="true" />
+          </MobileAuthButton>
+        </form>
+      </MobileAuthLayout>
+    )
   }
 
   return (

@@ -32,7 +32,6 @@ export function validateSignUpForm({
   email,
   password,
   confirmPassword,
-  acceptedTerms,
 }) {
   const errors = {}
   if (!fullName.trim()) {
@@ -54,10 +53,6 @@ export function validateSignUpForm({
     errors.confirmPassword = 'Confirm your password.'
   } else if (confirmPassword !== password) {
     errors.confirmPassword = 'Passwords do not match.'
-  }
-
-  if (!acceptedTerms) {
-    errors.acceptedTerms = 'You must accept the Terms & Conditions to continue.'
   }
 
   return errors
