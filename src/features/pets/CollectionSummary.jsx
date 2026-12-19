@@ -1,4 +1,4 @@
-import { PET_RARITIES } from './petCatalogue.js'
+import { PET_CATALOGUE, PET_RARITIES } from './petCatalogue.js'
 
 /**
  * 4-card summary of the user's pet collection.
@@ -12,7 +12,11 @@ export function CollectionSummary({ ownedPets, activePet }) {
   ).length
 
   const items = [
-    { label: 'Total Pets Owned', value: ownedPets.length, tone: 'text-text-primary' },
+    {
+      label: 'Total Pets Owned',
+      value: `${ownedPets.length} / ${PET_CATALOGUE.length}`,
+      tone: 'text-text-primary',
+    },
     { label: 'Normal Pets', value: normalCount, tone: 'text-accent-primary-soft' },
     { label: 'Mythical Pets', value: mythicalCount, tone: 'text-accent-secondary-soft' },
     {
