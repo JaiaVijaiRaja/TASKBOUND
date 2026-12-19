@@ -16,8 +16,46 @@ export function getTodayIsoDate() {
   return `${year}-${month}-${day}`
 }
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
 export function isTaskDueToday(task, todayIso = getTodayIsoDate()) {
-  return Boolean(task.dueDate) && task.dueDate === todayIso
+  return Boolean(task?.dueDate) && task.dueDate === todayIso
+}
+
+/**
+ * Returns true only when an incomplete task has a valid YYYY-MM-DD due date
+ * strictly earlier than the local calendar todayIso (avoids UTC shift bugs).
+ */
+export function isTaskOverdue(task, todayIso = getTodayIsoDate()) {
+  if (!task || task.status === TASK_STATUSES.COMPLETED) return false
+  if (!task.dueDate || !ISO_DATE_PATTERN.test(task.dueDate)) return false
+  if (!ISO_DATE_PATTERN.test(todayIso)) return false
+  return task.dueDate < todayIso
+}
+
+/**
+ * Applies an immediate optimistic status update to the task list.
+ */
+export function applyOptimisticTaskStatus(tasks, taskId, nextStatus, completedAt) {
+  return (Array.isArray(tasks) ? tasks : []).map((task) =>
+    task.id === taskId
+      ? {
+          ...task,
+          status: nextStatus,
+          completedAt: nextStatus === TASK_STATUSES.COMPLETED ? completedAt : null,
+        }
+      : task,
+  )
+}
+
+/**
+ * Restores a task to its previous snapshot if backend persistence fails.
+ */
+export function rollbackTaskStatus(tasks, previousTask) {
+  if (!previousTask) return tasks
+  return (Array.isArray(tasks) ? tasks : []).map((task) =>
+    task.id === previousTask.id ? previousTask : task,
+  )
 }
 
 export function formatDueDateTime(dueDate, dueTime) {

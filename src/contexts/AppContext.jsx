@@ -33,6 +33,10 @@ import { saveStreakState } from '../features/streaks/streakStorageAdapter.js'
 import { TASK_STATUSES } from '../features/tasks/taskConstants.js'
 import { taskService } from '../features/tasks/taskService.js'
 import { saveStoredTasks } from '../features/tasks/taskStorageAdapter.js'
+import {
+  applyOptimisticTaskStatus,
+  rollbackTaskStatus,
+} from '../features/tasks/taskUtils.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { useNotifications } from '../hooks/useNotifications.js'
 import { isSupabaseConfigured } from '../services/supabaseClient.js'
@@ -141,6 +145,7 @@ export function AppProvider({ children }) {
   )
   const [isRecoveringRewards, setIsRecoveringRewards] = useState(false)
   const isRecoveringRef = useRef(false)
+  const inFlightTaskTogglesRef = useRef(new Set())
   const [hydrationNonce, setHydrationNonce] = useState(0)
 
   const retryHydration = useCallback(() => {
@@ -647,6 +652,7 @@ export function AppProvider({ children }) {
 
   const toggleTaskStatus = useCallback(
     async (taskId) => {
+      if (inFlightTaskTogglesRef.current.has(taskId)) return
       const targetTask = tasks.find((task) => task.id === taskId)
       if (!targetTask) return
 
@@ -658,42 +664,56 @@ export function AppProvider({ children }) {
       const completedAt =
         nextStatus === TASK_STATUSES.COMPLETED ? new Date().toISOString() : null
 
+      inFlightTaskTogglesRef.current.add(taskId)
       let updatedTask = null
 
-      if (useRemote) {
-        setSyncStatus('saving')
-        const { task, error } = await supabaseDataService.setTaskStatus(
-          user.id,
-          taskId,
-          nextStatus,
-          completedAt,
-        )
-        if (error || !task) {
-          const msg = error || 'Unable to update task status.'
-          setTaskError(msg)
-          setSyncError(msg)
-          setSyncStatus('error')
+      try {
+        if (useRemote) {
+          // Immediate optimistic UI update (checkbox + strike-through on next frame)
+          setTaskError(null)
+          setSyncStatus('saving')
+          setTasks((prev) =>
+            applyOptimisticTaskStatus(prev, taskId, nextStatus, completedAt),
+          )
+
+          const { task, error } = await supabaseDataService.setTaskStatus(
+            user.id,
+            taskId,
+            nextStatus,
+            completedAt,
+          )
+          if (error || !task) {
+            const msg = error || 'Unable to update task status.'
+            setTasks((prev) => rollbackTaskStatus(prev, targetTask))
+            setTaskError(msg)
+            setSyncError(msg)
+            setSyncStatus('error')
+            notifyError({
+              id: `task-toggle-error-${taskId}`,
+              title: 'Task Update Failed',
+              message: msg,
+            })
+            return
+          }
+          updatedTask = task
+          setTaskError(null)
+          setTasks((prev) => {
+            const next = prev.map((t) => (t.id === taskId ? task : t))
+            saveStoredTasks(next)
+            return next
+          })
+        } else {
+          const taskResult = taskService.toggleTaskStatus(tasks, taskId)
+          setTaskError(taskResult.error)
+          if (taskResult.error) return
+          setTasks(taskResult.tasks)
+          updatedTask = taskResult.tasks.find((t) => t.id === taskId) ?? targetTask
+        }
+
+        if (nextStatus !== TASK_STATUSES.COMPLETED) {
+          if (useRemote) setSyncStatus('saved')
           return
         }
-        updatedTask = task
-        setTaskError(null)
-        setTasks((prev) => {
-          const next = prev.map((t) => (t.id === taskId ? task : t))
-          saveStoredTasks(next)
-          return next
-        })
-      } else {
-        const taskResult = taskService.toggleTaskStatus(tasks, taskId)
-        setTaskError(taskResult.error)
-        if (taskResult.error) return
-        setTasks(taskResult.tasks)
-        updatedTask = taskResult.tasks.find((t) => t.id === taskId) ?? targetTask
-      }
-
-      if (nextStatus !== TASK_STATUSES.COMPLETED) {
-        if (useRemote) setSyncStatus('saved')
-        return
-      }
 
       let latestCollectionState = collectionState
 
@@ -1009,6 +1029,9 @@ export function AppProvider({ children }) {
       }
 
       if (useRemote) setSyncStatus('saved')
+      } finally {
+        inFlightTaskTogglesRef.current.delete(taskId)
+      }
     },
     [
       useRemote,
@@ -1021,6 +1044,7 @@ export function AppProvider({ children }) {
       settings,
       collectionState,
       evolutionHistory,
+      notifyError,
     ],
   )
 

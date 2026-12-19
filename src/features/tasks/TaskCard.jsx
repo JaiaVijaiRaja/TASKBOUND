@@ -4,7 +4,7 @@ import { Checkbox } from '../../components/ui/Checkbox.jsx'
 import { IconButton } from '../../components/ui/IconButton.jsx'
 import { cn } from '../../utils/cn.js'
 import { TASK_STATUSES } from './taskConstants.js'
-import { formatDueDateTime } from './taskUtils.js'
+import { formatDueDateTime, isTaskDueToday, isTaskOverdue } from './taskUtils.js'
 
 const PRIORITY_VARIANTS = {
   High: 'error',
@@ -17,6 +17,8 @@ const PRIORITY_VARIANTS = {
  */
 export function TaskCard({ task, onToggleStatus, onEdit, onDelete }) {
   const isCompleted = task.status === TASK_STATUSES.COMPLETED
+  const overdue = isTaskOverdue(task)
+  const dueToday = !isCompleted && !overdue && isTaskDueToday(task)
   const dueLabel = formatDueDateTime(task.dueDate, task.dueTime)
 
   return (
@@ -25,7 +27,9 @@ export function TaskCard({ task, onToggleStatus, onEdit, onDelete }) {
         'flex flex-col justify-between gap-4 rounded-xl border p-4 transition-colors duration-150 sm:flex-row sm:items-start',
         isCompleted
           ? 'border-border-subtle bg-bg-secondary/50 opacity-80'
-          : 'border-border-subtle bg-bg-card hover:border-border-strong',
+          : overdue
+            ? 'border-error/45 bg-bg-card hover:border-error/70'
+            : 'border-border-subtle bg-bg-card hover:border-border-strong',
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -57,6 +61,7 @@ export function TaskCard({ task, onToggleStatus, onEdit, onDelete }) {
               {task.priority}
             </Badge>
 
+            {overdue && <Badge variant="error">Overdue</Badge>}
             {isCompleted && <Badge variant="success">Completed</Badge>}
           </div>
 
@@ -67,9 +72,18 @@ export function TaskCard({ task, onToggleStatus, onEdit, onDelete }) {
           )}
 
           {dueLabel && (
-            <div className="inline-flex items-center gap-1.5 pt-0.5 text-xs text-text-muted">
-              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{dueLabel}</span>
+            <div
+              className={cn(
+                'inline-flex items-center gap-1.5 pt-0.5 text-xs',
+                overdue
+                  ? 'font-medium text-error'
+                  : dueToday
+                    ? 'font-medium text-accent-primary-soft'
+                    : 'text-text-muted',
+              )}
+            >
+              <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{overdue ? `Overdue · ${dueLabel}` : dueLabel}</span>
             </div>
           )}
         </div>
