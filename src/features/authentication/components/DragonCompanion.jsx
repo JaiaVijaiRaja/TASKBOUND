@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Heart, Sparkles } from 'lucide-react'
+import { useResponsiveExperience } from '../../../hooks/useResponsiveExperience.js'
 import { cn } from '../../../utils/cn.js'
 import { Dragon3DModel } from './Dragon3DModel.jsx'
 import './dragonCompanion.css'
@@ -297,6 +298,13 @@ export function DragonCompanion() {
       clearTimeout(longPressTimerRef.current)
       longPressTimerRef.current = null
     }
+  }
+
+  const { isDesktop, height } = useResponsiveExperience()
+  const shouldRenderCompanion = isDesktop && height >= 640
+
+  if (!shouldRenderCompanion) {
+    return null
   }
 
   return (

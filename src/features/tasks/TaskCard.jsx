@@ -41,10 +41,10 @@ export function TaskCard({ task, onToggleStatus, onEdit, onDelete }) {
         />
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3
               className={cn(
-                'text-sm font-semibold',
+                'wrap-safe text-sm font-semibold',
                 isCompleted
                   ? 'text-text-muted line-through'
                   : 'text-text-primary',
@@ -61,7 +61,7 @@ export function TaskCard({ task, onToggleStatus, onEdit, onDelete }) {
           </div>
 
           {task.description && (
-            <p className="line-clamp-2 text-xs leading-relaxed text-text-secondary">
+            <p className="wrap-safe line-clamp-2 text-xs leading-relaxed text-text-secondary">
               {task.description}
             </p>
           )}

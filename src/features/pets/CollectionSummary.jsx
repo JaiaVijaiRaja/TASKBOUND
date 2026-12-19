@@ -27,7 +27,7 @@ export function CollectionSummary({ ownedPets, activePet }) {
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-xl border border-border-subtle bg-bg-card px-4 py-3.5"
+          className="min-w-0 rounded-xl border border-border-subtle bg-bg-card px-4 py-3.5"
         >
           <p className="text-xs font-medium text-text-muted">{item.label}</p>
           <p className={`mt-1 truncate text-lg font-semibold tabular-nums ${item.tone}`}>

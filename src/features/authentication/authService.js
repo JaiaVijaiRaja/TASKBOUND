@@ -14,6 +14,57 @@ export function buildEmailRedirectUrl(origin) {
   return base ? `${base}${ROUTES.VERIFY_EMAIL}` : ROUTES.VERIFY_EMAIL
 }
 
+export function buildPasswordResetRedirectUrl(origin) {
+  const base =
+    origin ||
+    (typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : '')
+  return base ? `${base}${ROUTES.RESET_PASSWORD}` : ROUTES.RESET_PASSWORD
+}
+
+export function parseRecoveryCallbackParams(search = '', hash = '') {
+  const queryParams = new URLSearchParams(search)
+  const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash)
+
+  const errorCode =
+    queryParams.get('error_code') || hashParams.get('error_code') || ''
+  const error = queryParams.get('error') || hashParams.get('error') || ''
+  const errorDescription =
+    queryParams.get('error_description') ||
+    hashParams.get('error_description') ||
+    ''
+
+  if (error || errorCode) {
+    return {
+      hasError: true,
+      errorMessage: formatSupabaseError(
+        { message: `${errorCode} ${errorDescription} ${error}` },
+        'This password recovery link is invalid, expired, or has already been used. Please request a new one.',
+      ),
+      tokenHash: '',
+      code: '',
+      hasRecoveryHashToken: false,
+    }
+  }
+
+  const queryType = queryParams.get('type') || ''
+  const hashType = hashParams.get('type') || ''
+  const tokenHash =
+    queryType === 'recovery' ? queryParams.get('token_hash') || '' : ''
+  const code = queryParams.get('code') || ''
+  const hasRecoveryHashToken =
+    hashType === 'recovery' && Boolean(hashParams.get('access_token'))
+
+  return {
+    hasError: false,
+    errorMessage: '',
+    tokenHash,
+    code,
+    hasRecoveryHashToken,
+  }
+}
+
 export function isUserEmailVerified(user) {
   return Boolean(user?.email_confirmed_at || user?.confirmed_at)
 }
@@ -65,8 +116,8 @@ export function createAuthService(client = supabase, configured = isSupabaseConf
       if (!client) return () => {}
       const {
         data: { subscription },
-      } = client.auth.onAuthStateChange((_event, session) => {
-        callback(session)
+      } = client.auth.onAuthStateChange((event, session) => {
+        callback(session, event)
       })
       return () => subscription.unsubscribe()
     },
@@ -195,33 +246,105 @@ export function createAuthService(client = supabase, configured = isSupabaseConf
         return { ok: false, message: NOT_CONFIGURED_MESSAGE }
       }
 
-      const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo,
+      const trimmedEmail = (email || '').trim()
+      if (!trimmedEmail) {
+        return { ok: false, message: 'Email address is required.' }
+      }
+
+      const targetRedirect = redirectTo || buildPasswordResetRedirectUrl()
+      const { error } = await client.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: targetRedirect,
       })
 
       if (error) {
-        return { ok: false, message: formatSupabaseError(error) }
+        return {
+          ok: false,
+          message: formatSupabaseError(error, {
+            feature: 'auth',
+            operation: 'password_reset_request',
+          }),
+        }
       }
 
       return {
         ok: true,
-        message: `If an account exists for ${email.trim()}, a password recovery link has been sent.`,
+        message:
+          'If an account exists for this email address, a password recovery link will be sent.',
       }
     },
 
-    async updatePassword({ password }) {
+    async verifyRecoveryToken({ tokenHash }) {
+      if (!client) {
+        return { ok: false, session: null, message: NOT_CONFIGURED_MESSAGE }
+      }
+      if (!tokenHash) {
+        return {
+          ok: false,
+          session: null,
+          message:
+            'This password recovery link is invalid, expired, or has already been used.',
+        }
+      }
+
+      const { data, error } = await client.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: 'recovery',
+      })
+
+      if (error || !data?.session) {
+        return {
+          ok: false,
+          session: null,
+          message: formatSupabaseError(
+            error || { message: 'otp_expired' },
+            {
+              feature: 'auth',
+              operation: 'recovery_verify',
+              fallback:
+                'This password recovery link is invalid, expired, or has already been used.',
+            },
+          ),
+        }
+      }
+
+      return {
+        ok: true,
+        session: data.session,
+        message: '',
+      }
+    },
+
+    async updatePassword({ password, isRecoveryVerified = false }) {
       if (!client) {
         return { ok: false, message: NOT_CONFIGURED_MESSAGE }
       }
 
+      if (!isRecoveryVerified) {
+        return {
+          ok: false,
+          message:
+            'Password recovery verification is required before updating your password. Please use the recovery link sent to your email.',
+        }
+      }
+
       const { error } = await client.auth.updateUser({ password })
       if (error) {
-        return { ok: false, message: formatSupabaseError(error) }
+        return {
+          ok: false,
+          message: formatSupabaseError(error, {
+            feature: 'auth',
+            operation: 'password_update',
+          }),
+        }
       }
+
+      // Invalidate the temporary recovery session so the link/session cannot be reused.
+      await client.auth.signOut().catch(() => {})
 
       return {
         ok: true,
-        message: 'Password updated successfully. You may now sign in.',
+        message:
+          'Your password has been updated. Please sign in with your new password.',
       }
     },
   }

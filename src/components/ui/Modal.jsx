@@ -50,12 +50,12 @@ export function Modal({
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          'relative z-10 w-full max-w-lg rounded-xl border border-border-strong bg-bg-card shadow-xl shadow-black/40',
+          'relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border-strong bg-bg-card shadow-xl shadow-black/40',
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6">
-          <div className="space-y-1">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6">
+          <div className="min-w-0 space-y-1">
             {title && (
               <h2 id={titleId} className="type-section-heading">
                 {title}
@@ -76,10 +76,10 @@ export function Modal({
           />
         </div>
 
-        <div className="px-5 py-5 sm:px-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
 
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border-subtle bg-bg-secondary/40 px-5 py-3.5 sm:px-6 rounded-b-xl">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 rounded-b-xl border-t border-border-subtle bg-bg-secondary/40 px-5 py-3.5 sm:px-6">
             {footer}
           </div>
         )}

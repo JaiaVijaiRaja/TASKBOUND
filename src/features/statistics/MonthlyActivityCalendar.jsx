@@ -66,7 +66,7 @@ export function MonthlyActivityCalendar({
       title="Productivity Activity Calendar"
       description={`Monthly consistency from your streak history (${timeZone}).`}
       headerAction={
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
           <IconButton
             icon={ChevronLeft}
             label="Previous month"

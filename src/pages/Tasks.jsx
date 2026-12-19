@@ -123,7 +123,10 @@ export function Tasks() {
       <TaskSummary summary={summary} />
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <form onSubmit={handleQuickAdd} className="flex gap-2 lg:col-span-7">
+        <form
+          onSubmit={handleQuickAdd}
+          className="flex min-w-0 flex-col gap-2 min-[360px]:flex-row lg:col-span-7"
+        >
           <input
             type="text"
             value={quickTitle}
@@ -131,13 +134,14 @@ export function Tasks() {
             placeholder="Quick add a task..."
             aria-label="Quick add a task"
             maxLength={120}
-            className="h-10 flex-1 rounded-lg border border-border-subtle bg-bg-card px-3.5 text-sm text-text-primary placeholder:text-text-muted transition-colors focus:border-accent-primary focus:outline-none focus:ring-2 focus:ring-accent-primary-soft"
+            className="h-10 min-w-0 flex-1 rounded-lg border border-border-subtle bg-bg-card px-3.5 text-sm text-text-primary placeholder:text-text-muted transition-colors focus:border-accent-primary focus:outline-none focus:ring-2 focus:ring-accent-primary-soft"
           />
           <PrimaryButton
             type="submit"
             size="md"
             leftIcon={Plus}
             disabled={!quickTitle.trim()}
+            className="w-full shrink-0 min-[360px]:w-auto"
           >
             Quick Add
           </PrimaryButton>

@@ -3,7 +3,7 @@ import { APP_CONFIG } from '../../constants/app.js'
 /**
  * Brand mark matching TASKBOUND's rounded-check + sparkle emblem and wordmark.
  */
-export function BrandMark() {
+export function BrandMark({ compactOnNarrow = false }) {
   return (
     <div className="inline-flex items-center gap-2.5">
       <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-accent-primary/35 bg-bg-secondary/90 shadow-sm shadow-accent-primary/10">
@@ -39,7 +39,13 @@ export function BrandMark() {
           />
         </svg>
       </div>
-      <span className="text-sm font-bold tracking-[0.2em] text-text-primary">
+      <span
+        className={
+          compactOnNarrow
+            ? 'hidden text-sm font-bold tracking-[0.2em] text-text-primary min-[380px]:inline'
+            : 'text-sm font-bold tracking-[0.2em] text-text-primary'
+        }
+      >
         TASK<span className="bg-gradient-to-r from-accent-primary-soft to-accent-secondary-soft bg-clip-text text-transparent">BOUND</span>
       </span>
       <span className="sr-only">{APP_CONFIG.name}</span>

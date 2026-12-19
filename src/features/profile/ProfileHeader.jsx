@@ -23,7 +23,7 @@ export function ProfileHeader({ profile, isEditing, onEdit }) {
 
   return (
     <div className="flex flex-col gap-5 rounded-xl border border-border-subtle bg-bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 items-center gap-4">
         <ProfileAvatar avatarId={profile.avatarId} size="lg" />
         <div className="min-w-0 space-y-1">
           <h2 className="truncate text-xl font-semibold text-text-primary">

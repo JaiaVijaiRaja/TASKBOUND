@@ -6,9 +6,9 @@ const VARIANT_CLASSES = {
 }
 
 const SIZE_CLASSES = {
-  sm: 'h-8 w-8',
-  md: 'h-9 w-9',
-  lg: 'h-10 w-10',
+  sm: 'h-11 w-11 sm:h-8 sm:w-8',
+  md: 'h-11 w-11 sm:h-9 sm:w-9',
+  lg: 'h-11 w-11 sm:h-10 sm:w-10',
 }
 
 /**

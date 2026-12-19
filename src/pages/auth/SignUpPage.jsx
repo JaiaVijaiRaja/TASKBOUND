@@ -89,7 +89,7 @@ export function SignUpPage() {
       subtitle="Begin tracking daily quests and evolving your companion."
       visitorName={form.fullName}
       backgroundImage="/backgrounds/signup-backdrop.jpg"
-      topOffsetClass="pt-[28.5vh]"
+      topOffsetClass="pt-6 sm:pt-14 md:pt-20 lg:pt-[28.5vh]"
       footer={
         <>
           Already have an account?{' '}

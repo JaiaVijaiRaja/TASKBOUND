@@ -25,12 +25,12 @@ export function Card({
       {...props}
     >
       {hasHeader && (
-        <div className="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6">
-          <div className="space-y-1">
+        <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-6">
+          <div className="min-w-0 space-y-1">
             {title && <h3 className="type-section-heading">{title}</h3>}
             {description && <p className="type-caption">{description}</p>}
           </div>
-          {headerAction && <div className="shrink-0">{headerAction}</div>}
+          {headerAction && <div className="max-w-full shrink-0">{headerAction}</div>}
         </div>
       )}
 

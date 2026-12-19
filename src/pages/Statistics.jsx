@@ -81,7 +81,7 @@ export function Statistics() {
 
       {/* Task Analytics */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <Card
             title="Task Completion Trend"
             description="Completed tasks grouped by day, week, or month."
@@ -89,7 +89,7 @@ export function Statistics() {
               <div
                 role="group"
                 aria-label="Trend granularity"
-                className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5"
+                className="inline-flex max-w-full flex-wrap rounded-lg border border-border-subtle bg-bg-secondary p-0.5"
               >
                 {TREND_MODES.map((mode) => (
                   <button
@@ -118,7 +118,7 @@ export function Statistics() {
           </Card>
         </div>
 
-        <div className="space-y-6 lg:col-span-5">
+        <div className="min-w-0 space-y-6 lg:col-span-5">
           <Card
             title="Task Status Distribution"
             description={`Completion rate: ${taskAnalytics.completionRate}%`}

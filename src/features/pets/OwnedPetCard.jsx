@@ -22,7 +22,7 @@ export function OwnedPetCard({ ownedPet, onInspect, onActivate }) {
   return (
     <article
       className={cn(
-        'flex flex-col justify-between rounded-xl border p-5 transition-colors duration-150',
+        'flex min-w-0 flex-col justify-between rounded-xl border p-5 transition-colors duration-150',
         isActive
           ? 'border-accent-primary bg-bg-elevated/80 shadow-[0_0_0_1px_rgba(59,130,246,0.3)]'
           : 'border-border-subtle bg-bg-card hover:border-border-strong',

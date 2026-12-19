@@ -9,6 +9,7 @@ import { AuthContext } from './authContext.js'
  */
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
+  const [isRecoverySession, setIsRecoverySession] = useState(false)
   const [isLoading, setIsLoading] = useState(isSupabaseConfigured)
   const [authError, setAuthError] = useState(null)
 
@@ -23,8 +24,17 @@ export function AuthProvider({ children }) {
       setIsLoading(false)
     })
 
-    const unsubscribe = authService.onAuthStateChange((nextSession) => {
+    const unsubscribe = authService.onAuthStateChange((nextSession, event) => {
       setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY' && nextSession) {
+        setIsRecoverySession(true)
+      } else if (
+        event === 'SIGNED_OUT' ||
+        event === 'USER_UPDATED' ||
+        !nextSession
+      ) {
+        setIsRecoverySession(false)
+      }
       setIsLoading(false)
     })
 
@@ -34,6 +44,18 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  const authorizeRecoverySession = useCallback((verifiedSession) => {
+    if (verifiedSession) {
+      setSession(verifiedSession)
+      setIsRecoverySession(true)
+    }
+  }, [])
+
+  const clearRecoverySession = useCallback(() => {
+    setIsRecoverySession(false)
+    setSession(null)
+  }, [])
+
   const signOut = useCallback(async () => {
     const result = await authService.signOut()
     if (!result.ok) {
@@ -41,6 +63,7 @@ export function AuthProvider({ children }) {
       return result
     }
     clearUserLocalCaches()
+    setIsRecoverySession(false)
     setSession(null)
     setAuthError(null)
     return result
@@ -53,11 +76,22 @@ export function AuthProvider({ children }) {
       user: session?.user ?? null,
       isAuthenticated: Boolean(session?.user),
       isEmailVerified: isUserEmailVerified(session?.user),
+      isRecoverySession: Boolean(isRecoverySession && session?.user),
+      authorizeRecoverySession,
+      clearRecoverySession,
       isLoading,
       authError,
       signOut,
     }),
-    [session, isLoading, authError, signOut],
+    [
+      session,
+      isRecoverySession,
+      authorizeRecoverySession,
+      clearRecoverySession,
+      isLoading,
+      authError,
+      signOut,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

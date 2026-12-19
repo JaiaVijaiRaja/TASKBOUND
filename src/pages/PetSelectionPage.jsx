@@ -97,9 +97,9 @@ export function PetSelectionPage() {
 
       {/* Floating Oval Neon-Glass Header */}
       <div className="sticky top-4 z-30 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <header className="flex h-14 items-center justify-between rounded-full border border-sky-400/50 bg-[#091124]/78 px-6 shadow-[0_0_28px_rgba(56,189,248,0.22)] ring-1 ring-inset ring-white/15 backdrop-blur-3xl">
-          <BrandMark />
-          <Badge variant="secondary" className="backdrop-blur-md">
+        <header className="flex h-14 items-center justify-between gap-2 rounded-full border border-sky-400/50 bg-[#091124]/78 px-4 shadow-[0_0_28px_rgba(56,189,248,0.22)] ring-1 ring-inset ring-white/15 backdrop-blur-3xl sm:px-6">
+          <BrandMark compactOnNarrow />
+          <Badge variant="secondary" className="shrink-0 backdrop-blur-md">
             First Companion
           </Badge>
         </header>
@@ -124,7 +124,7 @@ export function PetSelectionPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           <div className="space-y-8 lg:col-span-7 xl:col-span-8">
             <section aria-labelledby="normal-pets-heading" className="space-y-4">
-              <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/15 pb-2.5">
                 <h2
                   id="normal-pets-heading"
                   className="font-display text-lg font-semibold text-sky-200"
@@ -149,7 +149,7 @@ export function PetSelectionPage() {
             </section>
 
             <section aria-labelledby="mythical-pets-heading" className="space-y-4">
-              <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/15 pb-2.5">
                 <h2
                   id="mythical-pets-heading"
                   className="font-display text-lg font-semibold text-amber-200"

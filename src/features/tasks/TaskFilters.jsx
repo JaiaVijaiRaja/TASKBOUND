@@ -27,7 +27,7 @@ export function TaskFilters({ activeFilter, onChange, summary }) {
             aria-pressed={isActive}
             onClick={() => onChange(option.key)}
             className={cn(
-              'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors duration-150',
+              'inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 sm:min-h-9 sm:h-9',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
               isActive
                 ? 'border-accent-primary bg-accent-primary/15 text-text-primary'
