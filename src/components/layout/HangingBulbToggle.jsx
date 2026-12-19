@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { THEMES } from '../../features/settings/settingsConstants.js'
 import { useTheme } from '../../hooks/useTheme.js'
 import { cn } from '../../utils/cn.js'
@@ -16,6 +16,18 @@ export function HangingBulbToggle() {
   const isLight = resolvedTheme === THEMES.LIGHT
   const [isSwinging, setIsSwinging] = useState(false)
   const buttonRef = useRef(null)
+  const swingTimerRef = useRef(null)
+  const rawId = useId().replace(/:/g, '')
+  const bulbOnId = `taskbound-bulb-on-${rawId}`
+  const bulbOffId = `taskbound-bulb-off-${rawId}`
+
+  useEffect(() => {
+    return () => {
+      if (swingTimerRef.current) {
+        window.clearTimeout(swingTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleToggle = () => {
     if (isTransitioning) return
@@ -30,7 +42,10 @@ export function HangingBulbToggle() {
       : undefined
 
     triggerBulbTransition(origin)
-    window.setTimeout(() => setIsSwinging(false), 650)
+    if (swingTimerRef.current) {
+      window.clearTimeout(swingTimerRef.current)
+    }
+    swingTimerRef.current = window.setTimeout(() => setIsSwinging(false), 650)
   }
 
   const label = isLight ? 'Switch to Dark mode' : 'Switch to Light mode'
@@ -93,12 +108,12 @@ export function HangingBulbToggle() {
           aria-hidden="true"
         >
           <defs>
-            <radialGradient id="taskbound-bulb-on" cx="50%" cy="45%" r="55%">
+            <radialGradient id={bulbOnId} cx="50%" cy="45%" r="55%">
               <stop offset="0%" stopColor="#FEF9C3" />
               <stop offset="55%" stopColor="#FDE047" />
               <stop offset="100%" stopColor="#F59E0B" />
             </radialGradient>
-            <linearGradient id="taskbound-bulb-off" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={bulbOffId} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#64748B" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#334155" stopOpacity="0.7" />
             </linearGradient>
@@ -127,7 +142,7 @@ export function HangingBulbToggle() {
           {/* Glass bulb envelope */}
           <path
             d="M9.5 8 C6.2 10.2, 4.5 13.5, 4.5 17.2 C4.5 22.8, 8.7 27.2, 14 27.2 C19.3 27.2, 23.5 22.8, 23.5 17.2 C23.5 13.5, 21.8 10.2, 18.5 8 Z"
-            fill={isLight ? 'url(#taskbound-bulb-on)' : 'url(#taskbound-bulb-off)'}
+            fill={isLight ? `url(#${bulbOnId})` : `url(#${bulbOffId})`}
             stroke={isLight ? '#D97706' : '#475569'}
             strokeWidth="1.4"
             className="transition-all duration-350 ease-out"

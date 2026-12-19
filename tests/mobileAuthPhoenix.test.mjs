@@ -70,3 +70,19 @@ test('Sign-Up page and validation exclude Terms & Conditions across all experien
   })
   assert.deepEqual(errors, {})
 })
+
+test('Mobile Forgot Password uses MobileAuthLayout strictly on isMobile and preserves Desktop/Tablet AuthLayout', () => {
+  const forgotSource = readSrc('src/pages/auth/ForgotPasswordPage.jsx')
+
+  assert.ok(forgotSource.includes('useResponsiveExperience'))
+  assert.ok(forgotSource.includes('if (isMobile)'))
+  assert.ok(forgotSource.includes('<MobileAuthLayout'))
+  assert.ok(forgotSource.includes('<AuthLayout'))
+  assert.ok(forgotSource.includes('authService.sendPasswordReset'))
+  assert.ok(forgotSource.includes('buildPasswordResetRedirectUrl'))
+  assert.ok(forgotSource.includes('ROUTES.LOGIN'))
+
+  for (const term of ['Continue with Google', 'Vault', '2FA', 'Sync']) {
+    assert.equal(forgotSource.includes(term), false)
+  }
+})

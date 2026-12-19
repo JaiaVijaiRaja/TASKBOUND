@@ -93,19 +93,19 @@ export function filterTasks(tasks, filterKey) {
   }
 }
 
-export function sortTasks(tasks, sortKey) {
-  const copy = [...tasks]
+export function sortTasks(tasks, sortKey = TASK_SORT_OPTIONS.DUE_DATE) {
+  const copy = [...(Array.isArray(tasks) ? tasks : [])]
 
-  switch (sortKey) {
-    case TASK_SORT_OPTIONS.PRIORITY:
-      return copy.sort((a, b) => {
-        const diff = (PRIORITY_ORDER[b.priority] ?? 0) - (PRIORITY_ORDER[a.priority] ?? 0)
+  const compareSecondary = (a, b) => {
+    switch (sortKey) {
+      case TASK_SORT_OPTIONS.PRIORITY: {
+        const diff =
+          (PRIORITY_ORDER[b.priority] ?? 0) - (PRIORITY_ORDER[a.priority] ?? 0)
         if (diff !== 0) return diff
         return new Date(b.createdAt) - new Date(a.createdAt)
-      })
+      }
 
-    case TASK_SORT_OPTIONS.DUE_DATE:
-      return copy.sort((a, b) => {
+      case TASK_SORT_OPTIONS.DUE_DATE:
         if (a.dueDate && b.dueDate) {
           const dateCompare = a.dueDate.localeCompare(b.dueDate)
           if (dateCompare !== 0) return dateCompare
@@ -114,12 +114,21 @@ export function sortTasks(tasks, sortKey) {
         if (a.dueDate) return -1
         if (b.dueDate) return 1
         return new Date(b.createdAt) - new Date(a.createdAt)
-      })
 
-    case TASK_SORT_OPTIONS.CREATED_AT:
-    default:
-      return copy.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      case TASK_SORT_OPTIONS.CREATED_AT:
+      default:
+        return new Date(b.createdAt) - new Date(a.createdAt)
+    }
   }
+
+  return copy.sort((a, b) => {
+    const aCompleted = a?.status === TASK_STATUSES.COMPLETED ? 1 : 0
+    const bCompleted = b?.status === TASK_STATUSES.COMPLETED ? 1 : 0
+    if (aCompleted !== bCompleted) {
+      return aCompleted - bCompleted
+    }
+    return compareSecondary(a, b)
+  })
 }
 
 export function getTaskSummary(tasks) {

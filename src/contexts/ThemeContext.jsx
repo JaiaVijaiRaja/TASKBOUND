@@ -14,19 +14,14 @@ export function ThemeProvider({ children }) {
 
   const [transitionState, setTransitionState] = useState(null)
   const timersRef = useRef([])
-  const rafsRef = useRef([])
+  const isTransitioningRef = useRef(false)
+  const transitionIdRef = useRef(0)
 
   const clearTransitionTimers = useCallback(() => {
     for (const id of timersRef.current) {
       clearTimeout(id)
     }
     timersRef.current = []
-    if (typeof window !== 'undefined') {
-      for (const raf of rafsRef.current) {
-        window.cancelAnimationFrame(raf)
-      }
-    }
-    rafsRef.current = []
   }, [])
 
   useEffect(() => clearTransitionTimers, [clearTransitionTimers])
@@ -45,7 +40,7 @@ export function ThemeProvider({ children }) {
 
   const triggerBulbTransition = useCallback(
     (origin) => {
-      if (transitionState) return
+      if (isTransitioningRef.current) return
 
       const nextTheme = resolvedTheme === THEMES.DARK ? THEMES.LIGHT : THEMES.DARK
       const prefersReducedMotion =
@@ -57,6 +52,7 @@ export function ThemeProvider({ children }) {
         return
       }
 
+      isTransitioningRef.current = true
       const originX = origin?.x ?? 180
       const originY = origin?.y ?? 32
       const maxRadius =
@@ -66,50 +62,36 @@ export function ThemeProvider({ children }) {
         ) + 48
 
       const direction = nextTheme === THEMES.LIGHT ? 'to-light' : 'to-dark'
+      const transitionId = ++transitionIdRef.current
 
       clearTransitionTimers()
       setTransitionState({
+        id: transitionId,
         direction,
-        phase: 'prepare',
         originX,
         originY,
         maxRadius,
       })
 
-      // Double rAF guarantees the browser paints the initial frame before GPU transform begins
-      const raf1 = window.requestAnimationFrame(() => {
-        const raf2 = window.requestAnimationFrame(() => {
-          if (direction === 'to-light') {
-            updateSettings({ theme: nextTheme })
-          }
-          setTransitionState((prev) =>
-            prev ? { ...prev, phase: 'reveal' } : null,
-          )
-        })
-        rafsRef.current.push(raf2)
-      })
-      rafsRef.current.push(raf1)
-
-      if (direction === 'to-dark') {
+      if (direction === 'to-light') {
+        updateSettings({ theme: nextTheme })
+      } else {
         const switchTimer = window.setTimeout(() => {
           updateSettings({ theme: nextTheme })
-        }, 360)
+        }, 260)
         timersRef.current.push(switchTimer)
       }
 
-      const settleTimer = window.setTimeout(() => {
-        setTransitionState((prev) =>
-          prev ? { ...prev, phase: 'settle' } : null,
-        )
-      }, 420)
-
-      const cleanupTimer = window.setTimeout(() => {
-        setTransitionState(null)
-      }, 600)
-
-      timersRef.current.push(settleTimer, cleanupTimer)
+      const cleanupTimer = window.setTimeout(
+        () => {
+          setTransitionState(null)
+          isTransitioningRef.current = false
+        },
+        direction === 'to-light' ? 500 : 520,
+      )
+      timersRef.current.push(cleanupTimer)
     },
-    [transitionState, resolvedTheme, updateSettings, clearTransitionTimers],
+    [resolvedTheme, updateSettings, clearTransitionTimers],
   )
 
   const value = useMemo(

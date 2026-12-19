@@ -7,6 +7,7 @@ import { PrimaryButton } from '../../components/ui/PrimaryButton.jsx'
 import { SecondaryButton } from '../../components/ui/SecondaryButton.jsx'
 import { ROUTES } from '../../constants/app.js'
 import { TASK_STATUSES } from '../tasks/taskConstants.js'
+import { sortTasks } from '../tasks/taskUtils.js'
 import { cn } from '../../utils/cn.js'
 
 const PRIORITY_VARIANTS = {
@@ -20,6 +21,7 @@ const PRIORITY_VARIANTS = {
  */
 export function TodaysTasksPreview({ tasks = [] }) {
   const navigate = useNavigate()
+  const orderedTasks = sortTasks(tasks)
 
   return (
     <Card
@@ -54,7 +56,7 @@ export function TodaysTasksPreview({ tasks = [] }) {
         />
       ) : (
         <ul className="divide-y divide-border-subtle">
-          {tasks.map((task) => {
+          {orderedTasks.map((task) => {
             const isCompleted = task.status === TASK_STATUSES.COMPLETED
             return (
               <li
