@@ -1,0 +1,87 @@
+@keyframes phantom-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes phantom-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(2px, -6px, 0) rotate(1.8deg);
+  }
+}
+
+@keyframes phantom-shadow {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scaleX(0.84);
+    opacity: 0.22;
+  }
+}
+
+@keyframes phantom-tap-bounce {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  35% {
+    transform: translate3d(0, -10px, 0) scale(1.08);
+  }
+  65% {
+    transform: translate3d(0, -3px, 0) scale(0.96);
+  }
+}
+
+@keyframes phantom-bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.phantom-enter {
+  animation: phantom-enter 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.phantom-float {
+  animation: phantom-float 3.8s ease-in-out infinite;
+}
+
+.phantom-shadow {
+  animation: phantom-shadow 3.8s ease-in-out infinite;
+}
+
+.phantom-tap-bounce {
+  animation: phantom-tap-bounce 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.phantom-bubble-in {
+  animation: phantom-bubble-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.phantom-paused {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phantom-enter,
+  .phantom-float,
+  .phantom-shadow,
+  .phantom-tap-bounce,
+  .phantom-bubble-in {
+    animation: none !important;
+  }
+}

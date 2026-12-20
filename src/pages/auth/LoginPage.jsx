@@ -13,6 +13,7 @@ import {
 } from '../../features/authentication/MobileAuthFields.jsx'
 import { MobileAuthLayout } from '../../features/authentication/MobileAuthLayout.jsx'
 import { DragonCompanion } from '../../features/authentication/components/DragonCompanion.jsx'
+import { PhantomCompanion } from '../../features/authentication/components/PhantomCompanion.jsx'
 import { useAuthCurtain } from '../../features/authentication/authCurtainContext.js'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
 import { authService } from '../../features/authentication/authService.js'
@@ -81,22 +82,24 @@ export function LoginPage() {
 
   if (isMobile) {
     return (
-      <MobileAuthLayout
-        title="Welcome Back"
-        subtitle="Sign in with your email and password to continue your journey."
-        footer={
-          <>
-            Don&apos;t have an account?{' '}
-            <Link
-              to={ROUTES.SIGNUP}
-              onClick={handleCreateAccountClick}
-              className="font-semibold text-[#D4AF5F] underline underline-offset-4 transition-colors hover:text-[#E8C97A]"
-            >
-              Create Account
-            </Link>
-          </>
-        }
-      >
+      <>
+        <PhantomCompanion />
+        <MobileAuthLayout
+          title="Welcome Back"
+          subtitle="Sign in with your email and password to continue your journey."
+          footer={
+            <>
+              Don&apos;t have an account?{' '}
+              <Link
+                to={ROUTES.SIGNUP}
+                onClick={handleCreateAccountClick}
+                className="font-semibold text-[#D4AF5F] underline underline-offset-4 transition-colors hover:text-[#E8C97A]"
+              >
+                Create Account
+              </Link>
+            </>
+          }
+        >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <AuthAlert
             variant={status?.variant}
@@ -149,7 +152,8 @@ export function LoginPage() {
             <ArrowRight className="h-4 w-4 text-[#D4AF5F]" aria-hidden="true" />
           </MobileAuthButton>
         </form>
-      </MobileAuthLayout>
+        </MobileAuthLayout>
+      </>
     )
   }
 
