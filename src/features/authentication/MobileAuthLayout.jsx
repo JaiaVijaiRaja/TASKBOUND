@@ -61,7 +61,10 @@ export function MobileAuthLayout({ title, subtitle, children, footer }) {
         </header>
 
         {/* Warm Ivory Form Panel */}
-        <section className="w-full min-w-0 rounded-[26px] border border-[#C9A86A]/45 bg-[#FAF0D7] px-5 py-6 text-[#1A1611] shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+        <section
+          data-phantom-avoid="form"
+          className="w-full min-w-0 rounded-[26px] border border-[#C9A86A]/45 bg-[#FAF0D7] px-5 py-6 text-[#1A1611] shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+        >
           {children}
         </section>
 
