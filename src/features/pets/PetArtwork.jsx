@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { PawPrint } from 'lucide-react'
 import { cn } from '../../utils/cn.js'
 import { resolvePetStageArtwork } from './petArtworkResolver.js'
 import { PET_RARITIES } from './petCatalogue.js'
@@ -14,6 +16,12 @@ const IMG_SIZE_CLASSES = {
   lg: 'h-24 w-24',
 }
 
+const FALLBACK_ICON_CLASSES = {
+  sm: 'h-5 w-5',
+  md: 'h-8 w-8',
+  lg: 'h-11 w-11',
+}
+
 const STAGE_RING_OPACITY = {
   1: 'opacity-25',
   2: 'opacity-40',
@@ -23,12 +31,15 @@ const STAGE_RING_OPACITY = {
 }
 
 /**
- * Consistent stage-aware companion artwork rendering custom red/black/purple/blue
- * SVG illustrations for all 10 TASKBOUND species.
+ * Consistent stage-aware companion artwork rendering custom SVG illustrations
+ * for all 10 TASKBOUND species, with resilient inline fallback if an asset fails to load.
  */
 export function PetArtwork({ pet, stage = 'baby', size = 'md', className }) {
   const isMythical = pet.rarity === PET_RARITIES.MYTHICAL
   const stageMeta = resolvePetStageArtwork(pet.id, stage)
+  const artworkSrc = `/pets/${pet.id}/baby/artwork.svg`
+  const [failedSrc, setFailedSrc] = useState('')
+  const hasError = failedSrc === artworkSrc
 
   return (
     <div
@@ -54,11 +65,26 @@ export function PetArtwork({ pet, stage = 'baby', size = 'md', className }) {
         )}
       />
 
-      <img
-        src={`/pets/${pet.id}/baby/artwork.svg`}
-        alt={`${pet.name} illustration`}
-        className={cn('relative object-contain', IMG_SIZE_CLASSES[size] ?? IMG_SIZE_CLASSES.md)}
-      />
+      {hasError ? (
+        <div
+          role="img"
+          aria-label={`${pet.name} fallback emblem`}
+          className="relative flex flex-col items-center justify-center gap-0.5"
+        >
+          <PawPrint
+            className={FALLBACK_ICON_CLASSES[size] ?? FALLBACK_ICON_CLASSES.md}
+            aria-hidden="true"
+          />
+        </div>
+      ) : (
+        <img
+          src={artworkSrc}
+          alt={`${pet.name} illustration`}
+          decoding="async"
+          onError={() => setFailedSrc(artworkSrc)}
+          className={cn('relative object-contain', IMG_SIZE_CLASSES[size] ?? IMG_SIZE_CLASSES.md)}
+        />
+      )}
     </div>
   )
 }

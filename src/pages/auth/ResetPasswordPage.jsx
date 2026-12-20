@@ -5,6 +5,11 @@ import { LoadingIndicator, PrimaryButton } from '../../components/ui/index.js'
 import { ROUTES } from '../../constants/app.js'
 import { AuthAlert } from '../../features/authentication/AuthAlert.jsx'
 import { AuthLayout } from '../../features/authentication/AuthLayout.jsx'
+import {
+  MobileAuthButton,
+  MobileAuthPasswordInput,
+} from '../../features/authentication/MobileAuthFields.jsx'
+import { MobileAuthLayout } from '../../features/authentication/MobileAuthLayout.jsx'
 import { PasswordInput } from '../../features/authentication/PasswordInput.jsx'
 import {
   authService,
@@ -14,6 +19,7 @@ import { validateResetPasswordForm } from '../../features/authentication/authVal
 import { evaluateRecoveryAccess } from '../../features/authentication/recoveryAccessUtils.js'
 import { useAuth } from '../../hooks/useAuth.js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
+import { useResponsiveExperience } from '../../hooks/useResponsiveExperience.js'
 
 /**
  * Reset-password page gated strictly behind a verified Supabase recovery session.
@@ -23,6 +29,7 @@ export function ResetPasswordPage() {
   useDocumentTitle('Set New Password')
   const location = useLocation()
   const navigate = useNavigate()
+  const { isMobile } = useResponsiveExperience()
   const {
     isConfigured,
     isLoading,
@@ -167,6 +174,135 @@ export function ResetPasswordPage() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  if (isMobile) {
+    const mobileTitle =
+      access.status === 'completed' ? 'Password Updated' : 'Set a New Password'
+    const mobileSubtitle =
+      access.status === 'authorized'
+        ? 'Choose a strong password for your TASKBOUND account.'
+        : access.status === 'completed'
+          ? 'Your recovery session has been closed for your security.'
+          : 'Password resets require a verified recovery link.'
+
+    return (
+      <MobileAuthLayout
+        title={mobileTitle}
+        subtitle={mobileSubtitle}
+        footer={
+          <Link
+            to={ROUTES.LOGIN}
+            className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-[#D4AF5F] underline underline-offset-4 transition-colors hover:text-[#E8C97A]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to Sign In</span>
+          </Link>
+        }
+      >
+        {access.status === 'verifying' && (
+          <div className="flex flex-col items-center justify-center gap-3 py-6 text-center text-[#1A1611]">
+            <LoadingIndicator label="Verifying your recovery link..." />
+          </div>
+        )}
+
+        {access.status === 'completed' && (
+          <div className="space-y-4">
+            <AuthAlert
+              variant="success"
+              message={
+                status?.message ||
+                'Your password has been updated. Please sign in with your new password.'
+              }
+              className="!border-[#15803D]/35 !bg-[#15803D]/10 !text-[#15803D]"
+            />
+            <div className="flex items-center gap-2 rounded-2xl border border-[#15803D]/30 bg-[#15803D]/10 px-4 py-3 text-xs text-[#2A2319]">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+              <span>For your protection, this recovery link can no longer be reused.</span>
+            </div>
+            <MobileAuthButton
+              type="button"
+              onClick={() => navigate(ROUTES.LOGIN, { replace: true })}
+            >
+              <span>Sign In with New Password</span>
+              <ArrowRight className="h-4 w-4 text-[#D4AF5F]" aria-hidden="true" />
+            </MobileAuthButton>
+          </div>
+        )}
+
+        {(access.status === 'rejected' || access.status === 'unauthorized') && (
+          <div className="space-y-4">
+            <AuthAlert
+              variant="error"
+              message={access.message}
+              className="!border-[#B91C1C]/35 !bg-[#B91C1C]/10 !text-[#B91C1C]"
+            />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-[#D6C296] bg-[#F2E6CC]/85 px-4 py-3 text-xs text-[#4A3F2D]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#9B7228]" aria-hidden="true" />
+              <span>
+                Direct access to this page is blocked. Request a fresh recovery
+                link from your email to verify ownership before resetting your
+                password.
+              </span>
+            </div>
+            <MobileAuthButton
+              type="button"
+              onClick={() => navigate(ROUTES.FORGOT_PASSWORD, { replace: true })}
+            >
+              <span>Request Recovery Link</span>
+              <ArrowRight className="h-4 w-4 text-[#D4AF5F]" aria-hidden="true" />
+            </MobileAuthButton>
+          </div>
+        )}
+
+        {access.status === 'authorized' && (
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <AuthAlert
+              variant={status?.variant}
+              message={status?.message}
+              className={
+                status?.variant === 'success'
+                  ? '!border-[#15803D]/35 !bg-[#15803D]/10 !text-[#15803D]'
+                  : '!border-[#B91C1C]/35 !bg-[#B91C1C]/10 !text-[#B91C1C]'
+              }
+            />
+
+            <MobileAuthPasswordInput
+              label="New Password"
+              placeholder="Minimum 8 characters"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={handleFieldChange('password')}
+              error={errors.password}
+              disabled={isSubmitting}
+            />
+
+            <MobileAuthPasswordInput
+              label="Confirm New Password"
+              placeholder="Re-enter your new password"
+              autoComplete="new-password"
+              value={form.confirmPassword}
+              onChange={handleFieldChange('confirmPassword')}
+              error={errors.confirmPassword}
+              disabled={isSubmitting}
+            />
+
+            <p className="text-xs text-[#5E523F]">
+              Password must be at least 8 characters.
+            </p>
+
+            <MobileAuthButton
+              type="submit"
+              loading={isSubmitting}
+              disabled={isSubmitting}
+            >
+              <span>Update Password</span>
+              <ArrowRight className="h-4 w-4 text-[#D4AF5F]" aria-hidden="true" />
+            </MobileAuthButton>
+          </form>
+        )}
+      </MobileAuthLayout>
+    )
   }
 
   return (

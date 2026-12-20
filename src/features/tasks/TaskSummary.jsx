@@ -1,5 +1,5 @@
 /**
- * Compact summary metrics for the task workspace.
+ * Compact, balanced summary metrics for the task workspace.
  */
 export function TaskSummary({ summary }) {
   const items = [
@@ -10,13 +10,13 @@ export function TaskSummary({ summary }) {
   ]
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-xl border border-border-subtle bg-bg-card px-4 py-3.5"
+          className="min-w-0 rounded-xl border border-border-subtle bg-bg-card px-3.5 py-3 sm:px-4 sm:py-3.5"
         >
-          <p className="text-xs font-medium text-text-muted">{item.label}</p>
+          <p className="truncate text-xs font-medium text-text-muted">{item.label}</p>
           <p className={`mt-1 text-xl font-semibold tabular-nums ${item.tone}`}>
             {item.value}
           </p>

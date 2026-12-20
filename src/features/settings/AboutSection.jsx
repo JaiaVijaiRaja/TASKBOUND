@@ -99,7 +99,7 @@ export function AboutSection() {
               <span>Developer</span>
             </div>
             <p className="mt-1 text-sm font-semibold text-text-primary">
-              Jaia Vijai Raja
+              JAIA VIJAI RAJA PE
             </p>
           </div>
 

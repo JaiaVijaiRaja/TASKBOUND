@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, Plus, Search, X } from 'lucide-react'
+import { AlertCircle, CheckSquare, Plus, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { PrimaryButton } from '../components/ui/PrimaryButton.jsx'
+import { SecondaryButton } from '../components/ui/SecondaryButton.jsx'
+import { BulkActionsToolbar } from '../features/tasks/BulkActionsToolbar.jsx'
+import { BulkDeleteModal } from '../features/tasks/BulkDeleteModal.jsx'
 import { DeleteConfirmationModal } from '../features/tasks/DeleteConfirmationModal.jsx'
 import { TaskFilters } from '../features/tasks/TaskFilters.jsx'
 import { TaskForm } from '../features/tasks/TaskForm.jsx'
@@ -9,6 +12,12 @@ import { TaskList } from '../features/tasks/TaskList.jsx'
 import { TaskPageHeader } from '../features/tasks/TaskPageHeader.jsx'
 import { TaskSorting } from '../features/tasks/TaskSorting.jsx'
 import { TaskSummary } from '../features/tasks/TaskSummary.jsx'
+import {
+  getBulkSelectionStats,
+  runBulkTaskOperation,
+  selectAllVisibleTasks,
+  toggleTaskSelection,
+} from '../features/tasks/bulkTaskUtils.js'
 import {
   TASK_FILTERS,
   TASK_PRIORITIES,
@@ -41,6 +50,11 @@ export function Tasks() {
   const [isFormOpen, setIsFormOpen] = useState(() => searchParams.get('new') === '1')
   const [editingTask, setEditingTask] = useState(null)
   const [taskToDelete, setTaskToDelete] = useState(null)
+  const [isSelectionMode, setIsSelectionMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState([])
+  const [isBulkBusy, setIsBulkBusy] = useState(false)
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false)
+  const [bulkStatusMessage, setBulkStatusMessage] = useState(null)
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -103,6 +117,92 @@ export function Tasks() {
     if (taskToDelete) {
       deleteTask(taskToDelete.id)
       setTaskToDelete(null)
+    }
+  }
+
+  const selectionStats = useMemo(
+    () => getBulkSelectionStats(selectedIds, tasks, visibleTasks),
+    [selectedIds, tasks, visibleTasks],
+  )
+
+  const handleToggleSelectionMode = () => {
+    setBulkStatusMessage(null)
+    setIsSelectionMode((prev) => {
+      if (prev) setSelectedIds([])
+      return !prev
+    })
+  }
+
+  const handleBulkComplete = async () => {
+    if (isBulkBusy || selectionStats.pendingSelectedIds.length === 0) return
+    setIsBulkBusy(true)
+    setBulkStatusMessage(null)
+    try {
+      const { succeededIds, failedIds } = await runBulkTaskOperation(
+        selectionStats.pendingSelectedIds,
+        (id) => toggleTaskStatus(id),
+      )
+      if (failedIds.length > 0) {
+        setSelectedIds(failedIds)
+        setBulkStatusMessage({
+          variant: 'error',
+          text: `${succeededIds.length} completed, ${failedIds.length} failed. Please retry.`,
+        })
+      } else {
+        setSelectedIds([])
+        setIsSelectionMode(false)
+      }
+    } finally {
+      setIsBulkBusy(false)
+    }
+  }
+
+  const handleBulkPending = async () => {
+    if (isBulkBusy || selectionStats.completedSelectedIds.length === 0) return
+    setIsBulkBusy(true)
+    setBulkStatusMessage(null)
+    try {
+      const { succeededIds, failedIds } = await runBulkTaskOperation(
+        selectionStats.completedSelectedIds,
+        (id) => toggleTaskStatus(id),
+      )
+      if (failedIds.length > 0) {
+        setSelectedIds(failedIds)
+        setBulkStatusMessage({
+          variant: 'error',
+          text: `${succeededIds.length} reopened, ${failedIds.length} failed. Please retry.`,
+        })
+      } else {
+        setSelectedIds([])
+        setIsSelectionMode(false)
+      }
+    } finally {
+      setIsBulkBusy(false)
+    }
+  }
+
+  const handleConfirmBulkDelete = async () => {
+    if (isBulkBusy || selectedIds.length === 0) return
+    setIsBulkBusy(true)
+    setBulkStatusMessage(null)
+    try {
+      const { succeededIds, failedIds } = await runBulkTaskOperation(
+        selectedIds,
+        (id) => deleteTask(id),
+      )
+      setIsBulkDeleteOpen(false)
+      if (failedIds.length > 0) {
+        setSelectedIds(failedIds)
+        setBulkStatusMessage({
+          variant: 'error',
+          text: `${succeededIds.length} deleted, ${failedIds.length} failed. Failed items remain selected.`,
+        })
+      } else {
+        setSelectedIds([])
+        setIsSelectionMode(false)
+      }
+    } finally {
+      setIsBulkBusy(false)
     }
   }
 
@@ -179,8 +279,49 @@ export function Tasks() {
           onChange={setActiveFilter}
           summary={summary}
         />
-        <TaskSorting sortBy={sortBy} onChange={setSortBy} />
+        <div className="flex flex-wrap items-center gap-2">
+          <TaskSorting sortBy={sortBy} onChange={setSortBy} />
+          {tasks.length > 0 && (
+            <SecondaryButton
+              size="sm"
+              leftIcon={CheckSquare}
+              onClick={handleToggleSelectionMode}
+              className="min-h-11 sm:min-h-9"
+            >
+              {isSelectionMode ? 'Cancel Select' : 'Select'}
+            </SecondaryButton>
+          )}
+        </div>
       </div>
+
+      {isSelectionMode && (
+        <BulkActionsToolbar
+          selectedCount={selectionStats.selectedCount}
+          visibleCount={visibleTasks.length}
+          allVisibleSelected={selectionStats.allVisibleSelected}
+          pendingCount={selectionStats.pendingSelectedIds.length}
+          completedCount={selectionStats.completedSelectedIds.length}
+          isBusy={isBulkBusy}
+          onSelectAllVisible={() =>
+            setSelectedIds(selectAllVisibleTasks(visibleTasks))
+          }
+          onDeselectAll={() => setSelectedIds([])}
+          onMarkCompleted={handleBulkComplete}
+          onMarkPending={handleBulkPending}
+          onRequestDelete={() => setIsBulkDeleteOpen(true)}
+          onExitSelection={handleToggleSelectionMode}
+        />
+      )}
+
+      {bulkStatusMessage && (
+        <div
+          role="alert"
+          className="flex items-center gap-2.5 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-xs text-error"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{bulkStatusMessage.text}</span>
+        </div>
+      )}
 
       <TaskList
         tasks={visibleTasks}
@@ -190,6 +331,11 @@ export function Tasks() {
         onEdit={handleOpenEdit}
         onDelete={setTaskToDelete}
         onAddTask={handleOpenCreate}
+        isSelectionMode={isSelectionMode}
+        selectedIds={selectedIds}
+        onToggleSelect={(id) =>
+          setSelectedIds((prev) => toggleTaskSelection(prev, id))
+        }
       />
 
       <TaskForm
@@ -206,6 +352,14 @@ export function Tasks() {
         task={taskToDelete}
         onClose={() => setTaskToDelete(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <BulkDeleteModal
+        isOpen={isBulkDeleteOpen}
+        selectedCount={selectionStats.selectedCount}
+        isDeleting={isBulkBusy}
+        onClose={() => setIsBulkDeleteOpen(false)}
+        onConfirm={handleConfirmBulkDelete}
       />
     </div>
   )

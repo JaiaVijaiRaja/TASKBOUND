@@ -15,6 +15,9 @@ export function TaskList({
   onEdit,
   onDelete,
   onAddTask,
+  isSelectionMode = false,
+  selectedIds = [],
+  onToggleSelect,
 }) {
   if (tasks.length === 0) {
     const isCompletelyEmpty = totalTaskCount === 0
@@ -44,6 +47,8 @@ export function TaskList({
     )
   }
 
+  const selectedSet = new Set(selectedIds)
+
   return (
     <div className="space-y-3">
       {tasks.map((task) => (
@@ -53,6 +58,9 @@ export function TaskList({
           onToggleStatus={onToggleStatus}
           onEdit={onEdit}
           onDelete={onDelete}
+          isSelectionMode={isSelectionMode}
+          isSelected={selectedSet.has(task.id)}
+          onToggleSelect={onToggleSelect}
         />
       ))}
     </div>

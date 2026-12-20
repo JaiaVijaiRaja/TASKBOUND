@@ -4,7 +4,6 @@ import { Modal } from '../../components/ui/Modal.jsx'
 import { PrimaryButton } from '../../components/ui/PrimaryButton.jsx'
 import { SecondaryButton } from '../../components/ui/SecondaryButton.jsx'
 import { TASK_PRIORITIES } from './taskConstants.js'
-import { getTodayIsoDate } from './taskUtils.js'
 import { validateTaskForm } from './taskValidation.js'
 
 function getInitialValues(initialTask) {
@@ -21,7 +20,7 @@ function getInitialValues(initialTask) {
   return {
     title: '',
     description: '',
-    dueDate: getTodayIsoDate(),
+    dueDate: '',
     dueTime: '',
     priority: TASK_PRIORITIES.MEDIUM,
   }
@@ -88,13 +87,26 @@ function TaskFormBody({ initialTask, onClose, onSubmit }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <InputField
-          type="date"
-          label="Due date"
-          value={values.dueDate}
-          onChange={handleChange('dueDate')}
-          error={errors.dueDate}
-        />
+        <div className="space-y-1">
+          <InputField
+            type="date"
+            label="Due date (optional)"
+            value={values.dueDate}
+            onChange={handleChange('dueDate')}
+            error={errors.dueDate}
+          />
+          {values.dueDate && (
+            <button
+              type="button"
+              onClick={() =>
+                setValues((prev) => ({ ...prev, dueDate: '' }))
+              }
+              className="text-[11px] font-medium text-text-muted underline underline-offset-2 transition-colors hover:text-text-primary"
+            >
+              Clear due date
+            </button>
+          )}
+        </div>
         <InputField
           type="time"
           label="Due time (optional)"

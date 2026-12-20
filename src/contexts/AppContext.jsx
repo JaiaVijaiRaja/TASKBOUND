@@ -693,7 +693,7 @@ export function AppProvider({ children }) {
               title: 'Task Update Failed',
               message: msg,
             })
-            return
+            return { error: msg }
           }
           updatedTask = task
           setTaskError(null)
@@ -1029,6 +1029,7 @@ export function AppProvider({ children }) {
       }
 
       if (useRemote) setSyncStatus('saved')
+      return { error: null }
       } finally {
         inFlightTaskTogglesRef.current.delete(taskId)
       }
