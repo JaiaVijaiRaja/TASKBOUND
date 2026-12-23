@@ -51,19 +51,19 @@ export function BulkActionsToolbar({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
+      <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
         <SecondaryButton
           size="sm"
           leftIcon={CheckCheck}
           disabled={isBusy || pendingCount === 0}
           onClick={onMarkCompleted}
-          className="h-auto min-h-11 w-full min-w-0 px-3 py-2 sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:py-0"
+          className="h-auto min-h-[54px] w-full min-w-0 flex-col gap-1 px-1.5 py-2 text-[11px] leading-snug sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:flex-row sm:gap-2 sm:px-3 sm:py-0 sm:text-xs sm:leading-none"
         >
-          <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
-            <span>Mark Completed</span>
+          <span className="inline-flex min-w-0 max-w-full flex-col items-center justify-center gap-1 text-center sm:flex-row sm:gap-1.5">
+            <span className="break-words">Mark Completed</span>
             {pendingCount > 0 && (
               <>
-                <span className="inline-flex items-center justify-center rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-text-primary sm:hidden">
+                <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums text-text-primary sm:hidden">
                   {pendingCount}
                 </span>
                 <span className="hidden tabular-nums sm:inline">
@@ -79,13 +79,13 @@ export function BulkActionsToolbar({
           leftIcon={RotateCcw}
           disabled={isBusy || completedCount === 0}
           onClick={onMarkPending}
-          className="h-auto min-h-11 w-full min-w-0 px-3 py-2 sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:py-0"
+          className="h-auto min-h-[54px] w-full min-w-0 flex-col gap-1 px-1.5 py-2 text-[11px] leading-snug sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:flex-row sm:gap-2 sm:px-3 sm:py-0 sm:text-xs sm:leading-none"
         >
-          <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
-            <span>Mark Pending</span>
+          <span className="inline-flex min-w-0 max-w-full flex-col items-center justify-center gap-1 text-center sm:flex-row sm:gap-1.5">
+            <span className="break-words">Mark Pending</span>
             {completedCount > 0 && (
               <>
-                <span className="inline-flex items-center justify-center rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-text-primary sm:hidden">
+                <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums text-text-primary sm:hidden">
                   {completedCount}
                 </span>
                 <span className="hidden tabular-nums sm:inline">
@@ -101,13 +101,13 @@ export function BulkActionsToolbar({
           leftIcon={Trash2}
           disabled={isBusy || selectedCount === 0}
           onClick={onRequestDelete}
-          className="h-auto min-h-11 w-full min-w-0 border-error/40 px-3 py-2 text-error hover:border-error hover:bg-error/10 min-[400px]:col-span-2 sm:col-span-1 sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:py-0"
+          className="h-auto min-h-[54px] w-full min-w-0 flex-col gap-1 border-error/40 px-1.5 py-2 text-[11px] leading-snug text-error hover:border-error hover:bg-error/10 sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:flex-row sm:gap-2 sm:px-3 sm:py-0 sm:text-xs sm:leading-none"
         >
-          <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
-            <span>Delete</span>
+          <span className="inline-flex min-w-0 max-w-full flex-col items-center justify-center gap-1 text-center sm:flex-row sm:gap-1.5">
+            <span className="break-words">Delete</span>
             {selectedCount > 0 && (
               <>
-                <span className="inline-flex items-center justify-center rounded-full border border-error/35 bg-error/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-error sm:hidden">
+                <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-error/35 bg-error/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums text-error sm:hidden">
                   {selectedCount}
                 </span>
                 <span className="hidden tabular-nums sm:inline">

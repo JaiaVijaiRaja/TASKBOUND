@@ -32,8 +32,8 @@ export function SecondaryButton({
       )}
       {...props}
     >
-      {LeftIcon && <LeftIcon className="h-4 w-4 text-text-secondary" aria-hidden="true" />}
-      <span>{children}</span>
+      {LeftIcon && <LeftIcon className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden="true" />}
+      <span className="min-w-0">{children}</span>
     </button>
   )
 }

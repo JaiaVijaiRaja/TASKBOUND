@@ -130,21 +130,25 @@ test('Priority 6: ResetPasswordPage applies black-and-gold theme on isMobile || 
   assert.ok(resetSrc.includes('isRecoveryVerified: isRecoverySession'))
 })
 
-test('Project Finale: BulkActionsToolbar uses overflow-safe mobile grid, separated count pills, and handles 1-18+ selections', () => {
+test('Project Finale: BulkActionsToolbar preserves 3-column mobile row with h-auto content containment and handles 1-18+ selections', () => {
   const toolbarSrc = readSrc('src/features/tasks/BulkActionsToolbar.jsx')
-  assert.ok(toolbarSrc.includes('grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap'))
-  assert.ok(toolbarSrc.includes('h-auto min-h-11 w-full min-w-0'))
+  const secondaryBtnSrc = readSrc('src/components/ui/SecondaryButton.jsx')
+  assert.ok(toolbarSrc.includes('grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap'))
+  assert.ok(toolbarSrc.includes('h-auto min-h-[54px] w-full min-w-0 flex-col'))
+  assert.ok(toolbarSrc.includes('break-words'))
   assert.ok(toolbarSrc.includes('tabular-nums'))
   assert.ok(toolbarSrc.includes('Mark Completed'))
   assert.ok(toolbarSrc.includes('Mark Pending'))
   assert.ok(toolbarSrc.includes('Delete'))
+  assert.ok(secondaryBtnSrc.includes('shrink-0'))
+  assert.ok(secondaryBtnSrc.includes('<span className="min-w-0">{children}</span>'))
 
-  // Verify selection stats accuracy for 1, 4, 10, and 18 tasks
+  // Verify selection stats accuracy for 1, 7, 10, and 18 tasks
   const tasks = Array.from({ length: 18 }, (_, index) => ({
     id: `task-${index + 1}`,
     status: index % 2 === 0 ? TASK_STATUSES.PENDING : TASK_STATUSES.COMPLETED,
   }))
-  for (const count of [1, 4, 10, 18]) {
+  for (const count of [1, 7, 10, 18]) {
     const selectedIds = tasks.slice(0, count).map((t) => t.id)
     const stats = getBulkSelectionStats(selectedIds, tasks, tasks)
     assert.equal(stats.selectedCount, count)
