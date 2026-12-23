@@ -15,9 +15,9 @@ export function OnboardingLayout({
   children,
   footer,
 }) {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
 
-  if (isMobile) {
+  if (isMobile || isTablet) {
     return (
       <MobileNebulaShell>
         <div className="space-y-4">
@@ -50,7 +50,7 @@ export function OnboardingLayout({
               {children}
 
               {footer && (
-                <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-white/10 pt-5">
+                <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
                   {footer}
                 </div>
               )}

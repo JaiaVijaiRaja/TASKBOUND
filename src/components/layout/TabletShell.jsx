@@ -73,11 +73,14 @@ export function TabletShell({ pageTitle, banners, children }) {
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-bg-primary text-text-primary overflow-x-clip">
+    <div
+      data-tablet-experience="unified-black-gold"
+      className="flex min-h-screen w-full bg-bg-primary text-text-primary overflow-x-clip pb-[env(safe-area-inset-bottom)]"
+    >
       {/* Compact Tablet Navigation Rail */}
       <aside
         aria-label="Tablet navigation rail"
-        className="fixed inset-y-0 left-0 z-30 flex w-20 flex-col items-center justify-between border-r border-border-subtle bg-bg-secondary py-4"
+        className="fixed inset-y-0 left-0 z-30 flex w-20 flex-col items-center justify-between border-r border-border-subtle bg-bg-secondary/95 py-4 backdrop-blur-md"
       >
         <div className="flex w-full flex-col items-center gap-4 px-2">
           <button
@@ -99,16 +102,22 @@ export function TabletShell({ pageTitle, banners, children }) {
                   to={item.path}
                   className={({ isActive }) =>
                     cn(
-                      'flex min-h-[54px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors duration-150',
+                      'relative flex min-h-[54px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors duration-150',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft',
                       isActive
-                        ? 'bg-accent-primary/14 text-text-primary ring-1 ring-accent-primary/30'
+                        ? 'bg-accent-primary/14 text-text-primary ring-1 ring-accent-primary/35'
                         : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary',
                     )
                   }
                 >
                   {({ isActive }) => (
                     <>
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-full bg-accent-primary"
+                        />
+                      )}
                       {Icon && (
                         <Icon
                           className={cn(
@@ -183,6 +192,10 @@ export function TabletShell({ pageTitle, banners, children }) {
       {/* Tablet Main Column */}
       <div className="flex min-w-0 flex-1 flex-col pl-20">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border-subtle bg-bg-primary/90 px-6 backdrop-blur-md">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-primary/45 to-transparent"
+          />
           <div className="flex min-w-0 items-center gap-3">
             <BrandMark />
             <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border-subtle" />

@@ -81,6 +81,48 @@
   --color-error: #dc2626;
 }
 
+/* Scoped Black-and-Gold identity exclusively for Tablet (768px–1023px) */
+[data-app-experience="tablet"] {
+  --color-bg-primary: #090806;
+  --color-bg-secondary: #110e0a;
+  --color-bg-card: #18140e;
+  --color-bg-elevated: #221c13;
+
+  --color-accent-primary: #c99b3b;
+  --color-accent-primary-hover: #b6862a;
+  --color-accent-primary-soft: #e8c97a;
+  --color-accent-secondary: #d4af5f;
+  --color-accent-secondary-soft: #f4dda0;
+
+  --color-text-primary: #f7efd8;
+  --color-text-secondary: #d8ccb4;
+  --color-text-muted: #9c8f78;
+
+  --color-border-subtle: rgba(201, 168, 106, 0.22);
+  --color-border-strong: rgba(212, 175, 95, 0.45);
+}
+
+[data-app-experience="tablet"].taskbound-theme-light {
+  color-scheme: light;
+  --color-bg-primary: #fcf8ef;
+  --color-bg-secondary: #f5edd9;
+  --color-bg-card: #fffdf7;
+  --color-bg-elevated: #efe3c8;
+
+  --color-accent-primary: #a67822;
+  --color-accent-primary-hover: #8a6219;
+  --color-accent-primary-soft: #966b1d;
+  --color-accent-secondary: #c99b3b;
+  --color-accent-secondary-soft: #8a6623;
+
+  --color-text-primary: #1a1611;
+  --color-text-secondary: #4a3f2d;
+  --color-text-muted: #7a6b52;
+
+  --color-border-subtle: rgba(166, 120, 34, 0.2);
+  --color-border-strong: rgba(166, 120, 34, 0.4);
+}
+
 @layer utilities {
   .type-display {
     font-size: clamp(1.875rem, 3vw, 2.5rem);

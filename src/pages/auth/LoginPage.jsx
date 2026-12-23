@@ -28,7 +28,7 @@ export function LoginPage() {
   useDocumentTitle('Sign In')
   const navigate = useNavigate()
   const curtain = useAuthCurtain()
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
 
   const [form, setForm] = useState({
     email: '',
@@ -80,10 +80,10 @@ export function LoginPage() {
     }
   }
 
-  if (isMobile) {
+  if (isMobile || isTablet) {
     return (
       <>
-        <PhantomCompanion />
+        {isMobile && <PhantomCompanion />}
         <MobileAuthLayout
           title="Welcome Back"
           subtitle="Sign in with your email and password to continue your journey."

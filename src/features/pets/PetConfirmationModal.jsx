@@ -17,7 +17,8 @@ export function PetConfirmationModal({
   pet,
   customName,
 }) {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
   if (!pet) return null
 
   const isMythical = pet.rarity === PET_RARITIES.MYTHICAL
@@ -29,7 +30,7 @@ export function PetConfirmationModal({
       title="Confirm Your First Companion"
       description="This companion will join you as your first active partner."
       className={
-        isMobile
+        isUnifiedNebula
           ? 'border-[#D4AF5F]/45 bg-[#160D28] text-slate-100'
           : undefined
       }
@@ -47,7 +48,7 @@ export function PetConfirmationModal({
             onClick={onConfirm}
             className={cn(
               'min-h-11 w-full sm:min-h-0 sm:w-auto',
-              isMobile &&
+              isUnifiedNebula &&
                 'bg-gradient-to-r from-violet-600 via-purple-600 to-[#B68D40] font-semibold text-white',
             )}
           >
@@ -60,7 +61,7 @@ export function PetConfirmationModal({
         <div
           className={cn(
             'flex items-center gap-4 rounded-xl border p-4',
-            isMobile
+            isUnifiedNebula
               ? 'border-[#D4AF5F]/30 bg-[#110920]'
               : 'border-border-subtle bg-bg-secondary/70',
           )}

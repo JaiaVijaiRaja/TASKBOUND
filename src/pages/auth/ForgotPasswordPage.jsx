@@ -24,7 +24,7 @@ import { useResponsiveExperience } from '../../hooks/useResponsiveExperience.js'
  */
 export function ForgotPasswordPage() {
   useDocumentTitle('Forgot Password')
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
 
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -53,7 +53,7 @@ export function ForgotPasswordPage() {
     }
   }
 
-  if (isMobile) {
+  if (isMobile || isTablet) {
     return (
       <MobileAuthLayout
         title="Reset Your Password"

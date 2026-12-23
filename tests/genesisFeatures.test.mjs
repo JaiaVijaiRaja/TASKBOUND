@@ -120,10 +120,10 @@ test('Priority 5: All 10 catalogue species have valid SVG assets on disk and Pet
   assert.ok(petArtworkSrc.includes('PawPrint'))
 })
 
-test('Priority 6: ResetPasswordPage applies mobile black-and-gold theme on isMobile while preserving security', () => {
+test('Priority 6: ResetPasswordPage applies black-and-gold theme on isMobile || isTablet while preserving security', () => {
   const resetSrc = readSrc('src/pages/auth/ResetPasswordPage.jsx')
   assert.ok(resetSrc.includes('useResponsiveExperience'))
-  assert.ok(resetSrc.includes('if (isMobile)'))
+  assert.ok(resetSrc.includes('if (isMobile || isTablet)'))
   assert.ok(resetSrc.includes('<MobileAuthLayout'))
   assert.ok(resetSrc.includes('<AuthLayout'))
   assert.ok(resetSrc.includes('evaluateRecoveryAccess'))

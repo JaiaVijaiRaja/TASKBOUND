@@ -31,7 +31,8 @@ const TITLE_ACCENT = {
  * Onboarding Step 2: Explains Tasks, XP, and Companion Pets.
  */
 export function StepHowItWorks() {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
 
   return (
     <div className="min-w-0 space-y-5 sm:space-y-6">
@@ -41,7 +42,7 @@ export function StepHowItWorks() {
           <span
             className={cn(
               'bg-clip-text text-transparent',
-              isMobile
+              isUnifiedNebula
                 ? 'bg-gradient-to-r from-violet-200 via-purple-200 to-[#E8C97A]'
                 : 'bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400',
             )}
@@ -64,7 +65,7 @@ export function StepHowItWorks() {
               key={item.key}
               className={cn(
                 'flex min-w-0 flex-col justify-between rounded-xl border p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl transition-colors duration-200',
-                isMobile
+                isUnifiedNebula
                   ? 'border-[#D4AF5F]/25 bg-[#110920]/85'
                   : 'border-white/15 bg-[#070d1d]/55',
                 CARD_TOP_BORDER[item.accent] ?? CARD_TOP_BORDER.primary,

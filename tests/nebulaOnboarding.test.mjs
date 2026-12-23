@@ -15,16 +15,16 @@ test('MobileNebulaShell provides deep purple + gold identity and safe-area paddi
   assert.ok(source.includes('min-w-0'))
 })
 
-test('OnboardingLayout and VerifyEmailPage gate Nebula UI on isMobile and preserve Desktop/Tablet', () => {
+test('OnboardingLayout and VerifyEmailPage gate Nebula UI on isMobile || isTablet and preserve Desktop', () => {
   const onboardingLayout = readSrc('src/features/onboarding/OnboardingLayout.jsx')
   assert.ok(onboardingLayout.includes('useResponsiveExperience'))
-  assert.ok(onboardingLayout.includes('if (isMobile)'))
+  assert.ok(onboardingLayout.includes('if (isMobile || isTablet)'))
   assert.ok(onboardingLayout.includes('<MobileNebulaShell>'))
   assert.ok(onboardingLayout.includes('bg-[#030712]'))
 
   const verifyEmail = readSrc('src/pages/auth/VerifyEmailPage.jsx')
   assert.ok(verifyEmail.includes('useResponsiveExperience'))
-  assert.ok(verifyEmail.includes('if (isMobile)'))
+  assert.ok(verifyEmail.includes('if (isMobile || isTablet)'))
   assert.ok(verifyEmail.includes('<MobileNebulaShell>'))
   assert.ok(verifyEmail.includes('<AuthLayout'))
   assert.ok(verifyEmail.includes('wrap-safe'))

@@ -29,7 +29,7 @@ export function VerifyEmailPage() {
   useDocumentTitle('Verify Email')
   const location = useLocation()
   const navigate = useNavigate()
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
   const { isLoading, isAuthenticated, isEmailVerified, user } = useAuth()
 
   const initialEmail = location.state?.email || user?.email || ''
@@ -125,7 +125,7 @@ export function VerifyEmailPage() {
     </div>
   )
 
-  if (isMobile) {
+  if (isMobile || isTablet) {
     return (
       <MobileNebulaShell>
         <div className="space-y-5">

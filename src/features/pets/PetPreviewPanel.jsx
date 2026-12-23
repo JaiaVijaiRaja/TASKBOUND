@@ -17,7 +17,8 @@ export function PetPreviewPanel({
   nameError,
   onOpenConfirm,
 }) {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
   const isMythical = pet.rarity === PET_RARITIES.MYTHICAL
   const displayTitle = customName.trim() || pet.name
 
@@ -30,7 +31,7 @@ export function PetPreviewPanel({
     <section
       className={cn(
         'relative min-w-0 overflow-hidden rounded-2xl border backdrop-blur-3xl lg:sticky lg:top-24',
-        isMobile
+        isUnifiedNebula
           ? 'border-[#D4AF5F]/35 bg-[#160D28]/90 shadow-[0_20px_50px_rgba(0,0,0,0.65)]'
           : 'border-sky-200/30 bg-[#091124]/78 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/15',
       )}
@@ -43,7 +44,7 @@ export function PetPreviewPanel({
         aria-hidden="true"
         className={cn(
           'absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent',
-          isMobile ? 'via-[#D4AF5F]/75' : 'via-sky-300/80',
+          isUnifiedNebula ? 'via-[#D4AF5F]/75' : 'via-sky-300/80',
         )}
       />
 
@@ -60,7 +61,7 @@ export function PetPreviewPanel({
         <div
           className={cn(
             'flex flex-col items-center rounded-xl border p-5 text-center shadow-inner shadow-white/[0.05] backdrop-blur-2xl sm:p-6',
-            isMobile
+            isUnifiedNebula
               ? 'border-[#D4AF5F]/25 bg-[#110920]/85'
               : 'border-white/15 bg-[#060c1a]/70',
           )}
@@ -79,7 +80,7 @@ export function PetPreviewPanel({
               {displayTitle}
             </h2>
             {customName.trim() && (
-              <p className={cn('text-xs font-medium', isMobile ? 'text-[#F4DDA0]' : 'text-sky-300')}>
+              <p className={cn('text-xs font-medium', isUnifiedNebula ? 'text-[#F4DDA0]' : 'text-sky-300')}>
                 Species: {pet.name}
               </p>
             )}
@@ -105,7 +106,7 @@ export function PetPreviewPanel({
           leftIcon={Sparkles}
           className={cn(
             'min-h-11 w-full font-semibold',
-            isMobile
+            isUnifiedNebula
               ? 'bg-gradient-to-r from-violet-600 via-purple-600 to-[#B68D40] text-white shadow-lg shadow-purple-900/40 hover:from-violet-500 hover:to-[#C99B3B]'
               : 'bg-gradient-to-r from-sky-500 via-blue-500 to-violet-500 shadow-lg shadow-blue-500/25 hover:from-sky-400 hover:via-blue-400 hover:to-violet-400',
           )}

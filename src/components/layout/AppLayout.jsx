@@ -112,7 +112,12 @@ export function AppLayout() {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(139,92,246,0.06),transparent_55%)]"
+        className={cn(
+          'pointer-events-none fixed inset-0',
+          isTablet
+            ? 'bg-[radial-gradient(ellipse_at_top_right,rgba(212,175,95,0.10),transparent_58%)]'
+            : 'bg-[radial-gradient(ellipse_at_top_right,rgba(139,92,246,0.06),transparent_55%)]',
+        )}
       />
 
       <ActiveShell

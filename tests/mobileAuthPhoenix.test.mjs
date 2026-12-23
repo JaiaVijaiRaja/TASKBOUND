@@ -15,19 +15,21 @@ test('MobileAuthLayout uses actual BrandMark and black-and-gold ivory styling', 
   assert.ok(source.includes('font-serif'))
 })
 
-test('Mobile Sign-In and Sign-Up are strictly gated on isMobile and preserve Desktop/Tablet AuthLayout', () => {
+test('Sign-In and Sign-Up apply black-and-gold MobileAuthLayout on isMobile || isTablet and preserve Desktop AuthLayout', () => {
   const loginSource = readSrc('src/pages/auth/LoginPage.jsx')
   const signUpSource = readSrc('src/pages/auth/SignUpPage.jsx')
 
   assert.ok(loginSource.includes('useResponsiveExperience'))
-  assert.ok(loginSource.includes('if (isMobile)'))
+  assert.ok(loginSource.includes('if (isMobile || isTablet)'))
+  assert.ok(loginSource.includes('{isMobile && <PhantomCompanion />}'))
   assert.ok(loginSource.includes('<MobileAuthLayout'))
   assert.ok(loginSource.includes('<AuthLayout'))
   assert.ok(loginSource.includes('<DragonCompanion />'))
   assert.ok(loginSource.includes('ROUTES.FORGOT_PASSWORD'))
 
   assert.ok(signUpSource.includes('useResponsiveExperience'))
-  assert.ok(signUpSource.includes('if (isMobile)'))
+  assert.ok(signUpSource.includes('if (isMobile || isTablet)'))
+  assert.ok(signUpSource.includes('{isMobile && <PhantomCompanion />}'))
   assert.ok(signUpSource.includes('<MobileAuthLayout'))
   assert.ok(signUpSource.includes('<AuthLayout'))
   assert.ok(signUpSource.includes('<DragonCompanion />'))
@@ -71,11 +73,11 @@ test('Sign-Up page and validation exclude Terms & Conditions across all experien
   assert.deepEqual(errors, {})
 })
 
-test('Mobile Forgot Password uses MobileAuthLayout strictly on isMobile and preserves Desktop/Tablet AuthLayout', () => {
+test('Forgot Password uses MobileAuthLayout on isMobile || isTablet and preserves Desktop AuthLayout', () => {
   const forgotSource = readSrc('src/pages/auth/ForgotPasswordPage.jsx')
 
   assert.ok(forgotSource.includes('useResponsiveExperience'))
-  assert.ok(forgotSource.includes('if (isMobile)'))
+  assert.ok(forgotSource.includes('if (isMobile || isTablet)'))
   assert.ok(forgotSource.includes('<MobileAuthLayout'))
   assert.ok(forgotSource.includes('<AuthLayout'))
   assert.ok(forgotSource.includes('authService.sendPasswordReset'))

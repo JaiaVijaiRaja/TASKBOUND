@@ -28,7 +28,7 @@ export function SignUpPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const curtain = useAuthCurtain()
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
 
   const [form, setForm] = useState({
     fullName: '',
@@ -95,10 +95,10 @@ export function SignUpPage() {
     }
   }
 
-  if (isMobile) {
+  if (isMobile || isTablet) {
     return (
       <>
-        <PhantomCompanion />
+        {isMobile && <PhantomCompanion />}
         <MobileAuthLayout
           title="Create Your Account"
           subtitle="Join TASKBOUND and start your productivity journey today."

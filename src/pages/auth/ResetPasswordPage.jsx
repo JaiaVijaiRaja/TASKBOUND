@@ -29,7 +29,7 @@ export function ResetPasswordPage() {
   useDocumentTitle('Set New Password')
   const location = useLocation()
   const navigate = useNavigate()
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
   const {
     isConfigured,
     isLoading,
@@ -176,7 +176,7 @@ export function ResetPasswordPage() {
     }
   }
 
-  if (isMobile) {
+  if (isMobile || isTablet) {
     const mobileTitle =
       access.status === 'completed' ? 'Password Updated' : 'Set a New Password'
     const mobileSubtitle =

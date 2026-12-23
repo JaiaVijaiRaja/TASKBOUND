@@ -1,14 +1,14 @@
 import { BrandMark } from '../../components/common/BrandMark.jsx'
 
 /**
- * Mobile-only (< 768px) black-and-gold authentication layout for Sign-In and Sign-Up.
- * Desktop and Tablet continue using AuthLayout unchanged.
+ * Mobile & Tablet (< 1024px) black-and-gold authentication layout.
+ * Desktop (>= 1024px) continues using AuthLayout unchanged.
  */
 export function MobileAuthLayout({ title, subtitle, children, footer }) {
   return (
     <div
       data-auth-experience="mobile-phoenix"
-      className="relative flex min-h-dvh w-full flex-col items-center justify-start overflow-x-clip bg-[#090806] px-4 pt-7 pb-[calc(1.75rem+env(safe-area-inset-bottom))] text-[#F7EFD8]"
+      className="relative flex min-h-dvh w-full flex-col items-center justify-start overflow-x-clip bg-[#090806] px-4 pt-7 pb-[calc(1.75rem+env(safe-area-inset-bottom))] text-[#F7EFD8] md:justify-center md:px-6 md:py-10"
     >
       {/* Subtle warm-gold ambient lighting */}
       <div
@@ -32,7 +32,7 @@ export function MobileAuthLayout({ title, subtitle, children, footer }) {
         <circle cx="356" cy="160" r="18" stroke="#C9A86A" strokeWidth="0.6" strokeOpacity="0.2" />
       </svg>
 
-      <div className="relative z-10 flex w-full max-w-[430px] flex-col items-center">
+      <div className="relative z-10 flex w-full max-w-[430px] flex-col items-center md:max-w-[490px]">
         {/* Actual TASKBOUND BrandMark */}
         <div className="flex flex-col items-center gap-1.5 text-center">
           <BrandMark />
@@ -43,7 +43,7 @@ export function MobileAuthLayout({ title, subtitle, children, footer }) {
 
         {/* Serif Hero Heading + Diamond Divider */}
         <header className="mt-5 mb-5 flex flex-col items-center text-center">
-          <h1 className="font-serif text-[1.85rem] font-semibold leading-tight tracking-tight text-[#F7EFD8]">
+          <h1 className="font-serif text-[1.85rem] font-semibold leading-tight tracking-tight text-[#F7EFD8] md:text-[2.15rem]">
             {title}
           </h1>
 
@@ -54,7 +54,7 @@ export function MobileAuthLayout({ title, subtitle, children, footer }) {
           </div>
 
           {subtitle && (
-            <p className="max-w-[300px] text-xs leading-relaxed text-[#D8CCB4]/85">
+            <p className="max-w-[300px] text-xs leading-relaxed text-[#D8CCB4]/85 md:max-w-[360px] md:text-sm">
               {subtitle}
             </p>
           )}
@@ -63,7 +63,7 @@ export function MobileAuthLayout({ title, subtitle, children, footer }) {
         {/* Warm Ivory Form Panel */}
         <section
           data-phantom-avoid="form"
-          className="w-full min-w-0 rounded-[26px] border border-[#C9A86A]/45 bg-[#FAF0D7] px-5 py-6 text-[#1A1611] shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+          className="w-full min-w-0 rounded-[26px] border border-[#C9A86A]/45 bg-[#FAF0D7] px-5 py-6 text-[#1A1611] shadow-[0_24px_60px_rgba(0,0,0,0.65)] md:px-7 md:py-7"
         >
           {children}
         </section>

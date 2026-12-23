@@ -8,14 +8,15 @@ import { cn } from '../../utils/cn.js'
  * Onboarding Step 1: Atmospheric introduction to TASKBOUND's productivity + RPG philosophy.
  */
 export function StepWelcome() {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
 
   return (
     <div className="min-w-0 space-y-5 sm:space-y-6">
       <div className="space-y-3">
         <Badge
-          variant={isMobile ? 'secondary' : 'primary'}
-          className={isMobile ? 'border-[#D4AF5F]/35 bg-[#21133B] text-[#F4DDA0]' : undefined}
+          variant={isUnifiedNebula ? 'secondary' : 'primary'}
+          className={isUnifiedNebula ? 'border-[#D4AF5F]/35 bg-[#21133B] text-[#F4DDA0]' : undefined}
         >
           <Compass className="h-3 w-3" aria-hidden="true" />
           <span>New Journey</span>
@@ -26,7 +27,7 @@ export function StepWelcome() {
           <span
             className={cn(
               'bg-clip-text text-transparent',
-              isMobile
+              isUnifiedNebula
                 ? 'bg-gradient-to-r from-violet-200 via-purple-200 to-[#E8C97A]'
                 : 'bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400',
             )}
@@ -39,7 +40,7 @@ export function StepWelcome() {
           <span
             className={cn(
               'font-semibold',
-              isMobile ? 'text-[#F4DDA0]' : 'text-sky-200',
+              isUnifiedNebula ? 'text-[#F4DDA0]' : 'text-sky-200',
             )}
           >
             {APP_CONFIG.tagline}
@@ -52,7 +53,7 @@ export function StepWelcome() {
       <div
         className={cn(
           'rounded-xl border p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl sm:p-5',
-          isMobile
+          isUnifiedNebula
             ? 'border-[#D4AF5F]/25 bg-[#110920]/85'
             : 'border-white/15 bg-[#070d1d]/55',
         )}
@@ -61,7 +62,7 @@ export function StepWelcome() {
           <div
             className={cn(
               'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
-              isMobile
+              isUnifiedNebula
                 ? 'border-[#D4AF5F]/40 bg-[#21133B] text-[#F4DDA0]'
                 : 'border-violet-400/35 bg-violet-500/15 text-violet-300',
             )}
@@ -72,7 +73,7 @@ export function StepWelcome() {
             <h2
               className={cn(
                 'wrap-safe font-display text-sm font-semibold',
-                isMobile ? 'text-[#F7EFD8]' : 'text-sky-100',
+                isUnifiedNebula ? 'text-[#F7EFD8]' : 'text-sky-100',
               )}
             >
               Real-World Focus, Meaningful Progression

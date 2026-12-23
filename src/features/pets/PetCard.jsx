@@ -10,7 +10,8 @@ import { PET_RARITIES } from './petCatalogue.js'
  * and either a selection indicator or a streak-unlock lock state.
  */
 export function PetCard({ pet, isSelected, isLocked = false, onSelect }) {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
   const isMythical = pet.rarity === PET_RARITIES.MYTHICAL
 
   return (
@@ -26,14 +27,14 @@ export function PetCard({ pet, isSelected, isLocked = false, onSelect }) {
         'group relative flex h-full w-full min-w-0 flex-col items-start justify-between overflow-hidden rounded-2xl border p-4 text-left backdrop-blur-3xl transition-all duration-200',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
         isLocked
-          ? isMobile
+          ? isUnifiedNebula
             ? 'cursor-not-allowed border-white/15 bg-[#10081E]/75 opacity-85'
             : 'cursor-not-allowed border-white/15 bg-[#070d1d]/72 ring-1 ring-inset ring-white/[0.06] opacity-85'
           : isSelected
-            ? isMobile
+            ? isUnifiedNebula
               ? 'border-[#D4AF5F]/80 bg-[#1F1238]/92 shadow-[0_10px_30px_rgba(212,175,95,0.18)] ring-1 ring-inset ring-[#D4AF5F]/25'
               : 'border-sky-400/80 bg-[#0b1530]/82 shadow-[0_12px_36px_rgba(56,189,248,0.22)] ring-1 ring-inset ring-white/20'
-            : isMobile
+            : isUnifiedNebula
               ? 'border-[#D4AF5F]/25 bg-[#160D28]/85 hover:border-[#D4AF5F]/50'
               : 'border-white/15 bg-[#091124]/76 ring-1 ring-inset ring-white/10 hover:border-sky-300/45 hover:bg-[#0d1733]/82',
       )}

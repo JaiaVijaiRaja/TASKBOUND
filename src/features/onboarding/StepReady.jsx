@@ -7,7 +7,8 @@ import { cn } from '../../utils/cn.js'
  * Onboarding Step 4: Summary of user setup and introduction to pet selection.
  */
 export function StepReady({ displayName }) {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
 
   return (
     <div className="min-w-0 space-y-5 sm:space-y-6">
@@ -21,7 +22,7 @@ export function StepReady({ displayName }) {
           <span
             className={cn(
               'bg-clip-text text-transparent',
-              isMobile
+              isUnifiedNebula
                 ? 'bg-gradient-to-r from-violet-200 via-purple-200 to-[#E8C97A]'
                 : 'bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400',
             )}
@@ -39,7 +40,7 @@ export function StepReady({ displayName }) {
         <div
           className={cn(
             'min-w-0 rounded-xl border p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl',
-            isMobile
+            isUnifiedNebula
               ? 'border-[#D4AF5F]/30 bg-[#110920]/85'
               : 'border-sky-400/25 bg-[#070d1d]/55',
           )}
@@ -47,7 +48,7 @@ export function StepReady({ displayName }) {
           <div
             className={cn(
               'flex items-center gap-2 text-xs font-medium',
-              isMobile ? 'text-[#F4DDA0]' : 'text-sky-300',
+              isUnifiedNebula ? 'text-[#F4DDA0]' : 'text-sky-300',
             )}
           >
             <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -62,7 +63,7 @@ export function StepReady({ displayName }) {
         <div
           className={cn(
             'min-w-0 rounded-xl border p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl',
-            isMobile
+            isUnifiedNebula
               ? 'border-[#D4AF5F]/30 bg-[#110920]/85'
               : 'border-violet-400/25 bg-[#070d1d]/55',
           )}

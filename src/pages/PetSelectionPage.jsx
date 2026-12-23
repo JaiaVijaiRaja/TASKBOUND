@@ -20,7 +20,8 @@ import { cn } from '../utils/cn.js'
 export function PetSelectionPage() {
   useDocumentTitle('Choose Your First Pet')
   const navigate = useNavigate()
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
   const { selectActivePet } = useApp()
 
   const normalPets = useMemo(
@@ -84,16 +85,16 @@ export function PetSelectionPage() {
 
   return (
     <div
-      data-pet-selection-experience={isMobile ? 'mobile-nebula' : 'standard'}
+      data-pet-selection-experience={isUnifiedNebula ? 'mobile-nebula' : 'standard'}
       className={cn(
         'relative min-h-screen overflow-x-clip text-text-primary',
-        isMobile
+        isUnifiedNebula
           ? 'bg-[#0B0614] pb-[env(safe-area-inset-bottom)]'
           : 'bg-[#030712]',
       )}
     >
       {/* Atmospheric gradient backdrop */}
-      {isMobile ? (
+      {isUnifiedNebula ? (
         <>
           <div
             aria-hidden="true"
@@ -126,7 +127,7 @@ export function PetSelectionPage() {
         <header
           className={cn(
             'flex h-14 items-center justify-between gap-2 rounded-full border px-4 ring-1 ring-inset ring-white/15 backdrop-blur-3xl sm:px-6',
-            isMobile
+            isUnifiedNebula
               ? 'border-[#D4AF5F]/45 bg-[#160D28]/90 shadow-[0_0_24px_rgba(139,92,246,0.22)]'
               : 'border-sky-400/50 bg-[#091124]/78 shadow-[0_0_28px_rgba(56,189,248,0.22)]',
           )}
@@ -136,7 +137,7 @@ export function PetSelectionPage() {
             variant="secondary"
             className={cn(
               'shrink-0 backdrop-blur-md',
-              isMobile && 'border-[#D4AF5F]/40 bg-[#21133B] text-[#F4DDA0]',
+              isUnifiedNebula && 'border-[#D4AF5F]/40 bg-[#21133B] text-[#F4DDA0]',
             )}
           >
             First Companion
@@ -151,7 +152,7 @@ export function PetSelectionPage() {
             <span
               className={cn(
                 'bg-clip-text text-transparent',
-                isMobile
+                isUnifiedNebula
                   ? 'bg-gradient-to-r from-violet-200 via-purple-200 to-[#E8C97A]'
                   : 'bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400',
               )}
@@ -161,7 +162,7 @@ export function PetSelectionPage() {
           </h1>
           <p className="wrap-safe max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
             Pick one of the four{' '}
-            <span className={cn('font-medium', isMobile ? 'text-[#F4DDA0]' : 'text-sky-300')}>
+            <span className={cn('font-medium', isUnifiedNebula ? 'text-[#F4DDA0]' : 'text-sky-300')}>
               Normal
             </span>{' '}
             starters to begin your journey. Maintain daily streaks to unlock rare{' '}

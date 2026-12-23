@@ -8,7 +8,8 @@ import { cn } from '../../utils/cn.js'
  * Onboarding Step 3: Display name input with live glass profile preview and validation.
  */
 export function StepProfile({ displayName, onChange, error }) {
-  const { isMobile } = useResponsiveExperience()
+  const { isMobile, isTablet } = useResponsiveExperience()
+  const isUnifiedNebula = isMobile || isTablet
   const previewName = displayName.trim() || 'Adventurer'
 
   return (
@@ -19,7 +20,7 @@ export function StepProfile({ displayName, onChange, error }) {
           <span
             className={cn(
               'bg-clip-text text-transparent',
-              isMobile
+              isUnifiedNebula
                 ? 'bg-gradient-to-r from-violet-200 via-purple-200 to-[#E8C97A]'
                 : 'bg-gradient-to-r from-sky-300 via-blue-400 to-violet-400',
             )}
@@ -49,7 +50,7 @@ export function StepProfile({ displayName, onChange, error }) {
         <div
           className={cn(
             'flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 shadow-inner shadow-white/[0.04] backdrop-blur-xl',
-            isMobile
+            isUnifiedNebula
               ? 'border-[#D4AF5F]/25 bg-[#110920]/85'
               : 'border-white/15 bg-[#070d1d]/55',
           )}
@@ -58,7 +59,7 @@ export function StepProfile({ displayName, onChange, error }) {
             <div
               className={cn(
                 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border',
-                isMobile
+                isUnifiedNebula
                   ? 'border-[#D4AF5F]/40 bg-[#21133B] text-[#F4DDA0]'
                   : 'border-sky-400/40 bg-sky-500/15 text-sky-300',
               )}
@@ -72,7 +73,7 @@ export function StepProfile({ displayName, onChange, error }) {
               <p className="text-xs text-slate-300">Rank · Initiate</p>
             </div>
           </div>
-          <Badge variant={isMobile ? 'secondary' : 'primary'} className="shrink-0">
+          <Badge variant={isUnifiedNebula ? 'secondary' : 'primary'} className="shrink-0">
             0 XP
           </Badge>
         </div>
