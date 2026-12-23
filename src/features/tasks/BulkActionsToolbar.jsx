@@ -51,15 +51,27 @@ export function BulkActionsToolbar({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
         <SecondaryButton
           size="sm"
           leftIcon={CheckCheck}
           disabled={isBusy || pendingCount === 0}
           onClick={onMarkCompleted}
-          className="min-h-10 flex-1 sm:min-h-8 sm:flex-initial"
+          className="h-auto min-h-11 w-full min-w-0 px-3 py-2 sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:py-0"
         >
-          Mark Completed{pendingCount > 0 ? ` (${pendingCount})` : ''}
+          <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+            <span>Mark Completed</span>
+            {pendingCount > 0 && (
+              <>
+                <span className="inline-flex items-center justify-center rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-text-primary sm:hidden">
+                  {pendingCount}
+                </span>
+                <span className="hidden tabular-nums sm:inline">
+                  ({pendingCount})
+                </span>
+              </>
+            )}
+          </span>
         </SecondaryButton>
 
         <SecondaryButton
@@ -67,9 +79,21 @@ export function BulkActionsToolbar({
           leftIcon={RotateCcw}
           disabled={isBusy || completedCount === 0}
           onClick={onMarkPending}
-          className="min-h-10 flex-1 sm:min-h-8 sm:flex-initial"
+          className="h-auto min-h-11 w-full min-w-0 px-3 py-2 sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:py-0"
         >
-          Mark Pending{completedCount > 0 ? ` (${completedCount})` : ''}
+          <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+            <span>Mark Pending</span>
+            {completedCount > 0 && (
+              <>
+                <span className="inline-flex items-center justify-center rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-text-primary sm:hidden">
+                  {completedCount}
+                </span>
+                <span className="hidden tabular-nums sm:inline">
+                  ({completedCount})
+                </span>
+              </>
+            )}
+          </span>
         </SecondaryButton>
 
         <SecondaryButton
@@ -77,9 +101,21 @@ export function BulkActionsToolbar({
           leftIcon={Trash2}
           disabled={isBusy || selectedCount === 0}
           onClick={onRequestDelete}
-          className="min-h-10 flex-1 border-error/40 text-error hover:border-error hover:bg-error/10 sm:min-h-8 sm:flex-initial"
+          className="h-auto min-h-11 w-full min-w-0 border-error/40 px-3 py-2 text-error hover:border-error hover:bg-error/10 min-[400px]:col-span-2 sm:col-span-1 sm:h-8 sm:min-h-8 sm:w-auto sm:flex-initial sm:py-0"
         >
-          Delete{selectedCount > 0 ? ` (${selectedCount})` : ''}
+          <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+            <span>Delete</span>
+            {selectedCount > 0 && (
+              <>
+                <span className="inline-flex items-center justify-center rounded-full border border-error/35 bg-error/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-error sm:hidden">
+                  {selectedCount}
+                </span>
+                <span className="hidden tabular-nums sm:inline">
+                  ({selectedCount})
+                </span>
+              </>
+            )}
+          </span>
         </SecondaryButton>
 
         <button

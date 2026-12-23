@@ -129,3 +129,26 @@ test('Priority 6: ResetPasswordPage applies black-and-gold theme on isMobile || 
   assert.ok(resetSrc.includes('evaluateRecoveryAccess'))
   assert.ok(resetSrc.includes('isRecoveryVerified: isRecoverySession'))
 })
+
+test('Project Finale: BulkActionsToolbar uses overflow-safe mobile grid, separated count pills, and handles 1-18+ selections', () => {
+  const toolbarSrc = readSrc('src/features/tasks/BulkActionsToolbar.jsx')
+  assert.ok(toolbarSrc.includes('grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap'))
+  assert.ok(toolbarSrc.includes('h-auto min-h-11 w-full min-w-0'))
+  assert.ok(toolbarSrc.includes('tabular-nums'))
+  assert.ok(toolbarSrc.includes('Mark Completed'))
+  assert.ok(toolbarSrc.includes('Mark Pending'))
+  assert.ok(toolbarSrc.includes('Delete'))
+
+  // Verify selection stats accuracy for 1, 4, 10, and 18 tasks
+  const tasks = Array.from({ length: 18 }, (_, index) => ({
+    id: `task-${index + 1}`,
+    status: index % 2 === 0 ? TASK_STATUSES.PENDING : TASK_STATUSES.COMPLETED,
+  }))
+  for (const count of [1, 4, 10, 18]) {
+    const selectedIds = tasks.slice(0, count).map((t) => t.id)
+    const stats = getBulkSelectionStats(selectedIds, tasks, tasks)
+    assert.equal(stats.selectedCount, count)
+    assert.equal(stats.pendingSelectedIds.length + stats.completedSelectedIds.length, count)
+    assert.equal(stats.allVisibleSelected, count === 18)
+  }
+})
