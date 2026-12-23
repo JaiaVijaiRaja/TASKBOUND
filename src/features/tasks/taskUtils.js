@@ -17,20 +17,41 @@ export function getTodayIsoDate() {
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const HHMM_TIME_PATTERN = /^\d{2}:\d{2}$/
+
+export function getCurrentLocalHHMM() {
+  const now = new Date()
+  const hours = String(now.getHours()).padStart(2, '0')
+  const minutes = String(now.getMinutes()).padStart(2, '0')
+  return `${hours}:${minutes}`
+}
 
 export function isTaskDueToday(task, todayIso = getTodayIsoDate()) {
   return Boolean(task?.dueDate) && task.dueDate === todayIso
 }
 
 /**
- * Returns true only when an incomplete task has a valid YYYY-MM-DD due date
- * strictly earlier than the local calendar todayIso (avoids UTC shift bugs).
+ * Returns true when an incomplete task has a valid YYYY-MM-DD due date
+ * strictly earlier than todayIso, or is due today with a missed HH:MM dueTime.
  */
-export function isTaskOverdue(task, todayIso = getTodayIsoDate()) {
+export function isTaskOverdue(
+  task,
+  todayIso = getTodayIsoDate(),
+  nowTimeHHMM = getCurrentLocalHHMM(),
+) {
   if (!task || task.status === TASK_STATUSES.COMPLETED) return false
   if (!task.dueDate || !ISO_DATE_PATTERN.test(task.dueDate)) return false
   if (!ISO_DATE_PATTERN.test(todayIso)) return false
-  return task.dueDate < todayIso
+  if (task.dueDate < todayIso) return true
+  if (
+    task.dueDate === todayIso &&
+    task.dueTime &&
+    HHMM_TIME_PATTERN.test(task.dueTime) &&
+    HHMM_TIME_PATTERN.test(nowTimeHHMM)
+  ) {
+    return task.dueTime < nowTimeHHMM
+  }
+  return false
 }
 
 /**

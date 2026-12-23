@@ -133,3 +133,19 @@ test('11 & 12. Tasks without due dates or malformed dates return false safely', 
     true,
   )
 })
+
+test('13. Same-day task with missed dueTime IS marked overdue, while future dueTime or completed is NOT', () => {
+  const missedTask = {
+    id: 't-missed-time',
+    status: TASK_STATUSES.PENDING,
+    dueDate: '2026-12-23',
+    dueTime: '18:15',
+  }
+  assert.equal(isTaskOverdue(missedTask, '2026-12-23', '18:16'), true)
+  assert.equal(isTaskOverdue(missedTask, '2026-12-23', '18:15'), false)
+  assert.equal(isTaskOverdue(missedTask, '2026-12-23', '18:10'), false)
+  assert.equal(
+    isTaskOverdue({ ...missedTask, status: TASK_STATUSES.COMPLETED }, '2026-12-23', '18:16'),
+    false,
+  )
+})

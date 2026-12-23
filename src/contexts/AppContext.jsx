@@ -48,8 +48,10 @@ import {
   deliverForegroundNotification,
   evaluateDailyReminderNotification,
   evaluateDueAndUpcomingNotifications,
+  getBrowserNotificationPermission,
   loadDeliveredNotificationKeys,
   normalizeNotificationSettings,
+  registerNotificationServiceWorker,
   saveDeliveredNotificationKeys,
 } from '../services/browserNotificationService.js'
 import { clearUserLocalCaches } from '../services/userCacheManager.js'
@@ -453,9 +455,15 @@ export function AppProvider({ children }) {
     const notifPrefs = normalizeNotificationSettings(settings?.notifications)
     if (!notifPrefs.enabled || typeof window === 'undefined') return undefined
 
+    let cancelled = false
     const tz = settings?.timeZone || streakState?.timeZone || getUserTimeZone()
 
-    const runCheck = () => {
+    if (getBrowserNotificationPermission() === 'granted') {
+      registerNotificationServiceWorker()
+    }
+
+    const runCheck = async () => {
+      if (cancelled) return
       if (typeof document !== 'undefined' && document.hidden) return
       const delivered = loadDeliveredNotificationKeys()
       const nextDelivered = [...delivered]
@@ -480,36 +488,51 @@ export function AppProvider({ children }) {
       let changed = false
 
       for (const item of candidates) {
-        if (deliverForegroundNotification(item)) {
+        if (cancelled) break
+        const ok = await deliverForegroundNotification(item)
+        if (ok) {
           nextDelivered.push(item.key)
           changed = true
         }
       }
 
-      if (changed) {
+      if (changed && !cancelled) {
         saveDeliveredNotificationKeys(nextDelivered)
+      }
+    }
+
+    const handleResume = () => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        runCheck()
       }
     }
 
     runCheck()
     const timer = window.setInterval(runCheck, 60000)
-    return () => window.clearInterval(timer)
+    window.addEventListener('focus', handleResume)
+    document.addEventListener('visibilitychange', handleResume)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      window.removeEventListener('focus', handleResume)
+      document.removeEventListener('visibilitychange', handleResume)
+    }
   }, [tasks, settings?.notifications, settings?.timeZone, streakState?.timeZone])
 
   // Foreground browser notifications for backend-confirmed pet unlocks & evolutions
   useEffect(() => {
     const notifPrefs = normalizeNotificationSettings(settings?.notifications)
-    if (!notifPrefs.enabled || !notifPrefs.milestoneReminders) return
+    if (!notifPrefs.enabled || !notifPrefs.milestoneReminders) return undefined
 
     const event = pendingUnlockEvent || pendingEvolutionEvent
-    if (!event) return
+    if (!event) return undefined
 
     const delivered = loadDeliveredNotificationKeys()
     const key = pendingUnlockEvent
       ? `milestone:${pendingUnlockEvent.id || pendingUnlockEvent.milestoneId}`
       : `evolution:${pendingEvolutionEvent.id || pendingEvolutionEvent.newStage}`
 
-    if (delivered.includes(key)) return
+    if (delivered.includes(key)) return undefined
 
     const title = pendingUnlockEvent
       ? 'Companion Milestone Unlocked!'
@@ -520,8 +543,14 @@ export function AppProvider({ children }) {
         : 'You unlocked a new streak milestone reward!'
       : `${pendingEvolutionEvent.petName || 'Your companion'} reached ${pendingEvolutionEvent.newStage}!`
 
-    if (deliverForegroundNotification({ title, body, tag: key })) {
-      saveDeliveredNotificationKeys([...delivered, key])
+    let cancelled = false
+    deliverForegroundNotification({ title, body, tag: key }).then((ok) => {
+      if (ok && !cancelled) {
+        saveDeliveredNotificationKeys([...delivered, key])
+      }
+    })
+    return () => {
+      cancelled = true
     }
   }, [pendingUnlockEvent, pendingEvolutionEvent, settings?.notifications])
 

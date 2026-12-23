@@ -205,3 +205,78 @@ test('Feature D: Notification evaluation respects preferences, categories, timez
   assert.ok(swSrc.includes("addEventListener('push'"))
   assert.ok(swSrc.includes("addEventListener('notificationclick'"))
 })
+
+test('Notification Fix: Asia/Kolkata 18:15 dueTime triggers Task Due Now at 18:16 and uses SW showNotification on Android Chrome', async () => {
+  const { deliverForegroundNotification } = await import(
+    '../src/services/browserNotificationService.js'
+  )
+
+  // 2026-12-23T12:46:00Z === 18:16 Asia/Kolkata
+  const kolkata1816 = Date.parse('2026-12-23T12:46:00.000Z')
+  const prefs = normalizeNotificationSettings({
+    enabled: true,
+    dueDateReminders: true,
+    upcomingReminders: true,
+    upcomingLeadMinutes: 30,
+  })
+  const tasks = [
+    { id: 'k1', title: 'Evening Check', status: 'pending', dueDate: '2026-12-23', dueTime: '18:15' },
+  ]
+
+  // Simulate due_date already delivered earlier; due_time must still fire at 18:16
+  const alerts = evaluateDueAndUpcomingNotifications({
+    tasks,
+    notificationSettings: prefs,
+    now: kolkata1816,
+    timeZone: 'Asia/Kolkata',
+    deliveredKeys: ['due:k1:2026-12-23'],
+  })
+  assert.equal(alerts.length, 1)
+  assert.equal(alerts[0].category, 'due_time')
+  assert.equal(alerts[0].title, 'Task Due Now')
+
+  // Simulate Android Chrome: Notification.permission === 'granted', new Notification() throws, SW showNotification succeeds
+  const prevWindow = globalThis.window
+  const prevNotification = globalThis.Notification
+  const prevNavigator = globalThis.navigator
+  let swShown = null
+  try {
+    globalThis.window = {}
+    globalThis.Notification = class {
+      static permission = 'granted'
+      constructor() {
+        throw new TypeError("Failed to construct 'Notification': Illegal constructor.")
+      }
+    }
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: {
+        serviceWorker: {
+          async getRegistration() {
+            return {
+              async showNotification(title, opts) {
+                swShown = { title, opts }
+              },
+            }
+          },
+        },
+      },
+    })
+
+    const delivered = await deliverForegroundNotification({
+      title: alerts[0].title,
+      body: alerts[0].body,
+      tag: alerts[0].tag,
+    })
+    assert.equal(delivered, true)
+    assert.equal(swShown?.title, 'Task Due Now')
+    assert.equal(swShown?.opts?.tag, alerts[0].tag)
+  } finally {
+    globalThis.window = prevWindow
+    globalThis.Notification = prevNotification
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: prevNavigator,
+    })
+  }
+})

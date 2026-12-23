@@ -165,6 +165,27 @@ export function evaluateDueAndUpcomingNotifications({
     }
 
     if (
+      prefs.dueDateReminders &&
+      task.dueDate === todayIso &&
+      task.dueTime &&
+      nowMinutes !== null
+    ) {
+      const dueMinutes = toMinutesOfDay(task.dueTime)
+      if (dueMinutes !== null && nowMinutes >= dueMinutes && nowMinutes - dueMinutes <= 5) {
+        const dueTimeKey = `due-time:${task.id}:${todayIso}:${task.dueTime}`
+        if (!deliveredSet.has(dueTimeKey)) {
+          notifications.push({
+            key: dueTimeKey,
+            category: 'due_time',
+            title: 'Task Due Now',
+            body: `"${task.title}" was due at ${task.dueTime}.`,
+            tag: dueTimeKey,
+          })
+        }
+      }
+    }
+
+    if (
       prefs.upcomingReminders &&
       task.dueDate === todayIso &&
       task.dueTime &&
@@ -231,8 +252,28 @@ export function evaluateDailyReminderNotification({
   }
 }
 
-export function deliverForegroundNotification({ title, body, tag }) {
+export async function deliverForegroundNotification({ title, body, tag }) {
   if (getBrowserNotificationPermission() !== 'granted') return false
+
+  // Android Chrome rejects `new Notification(...)` and requires ServiceWorkerRegistration.showNotification()
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const existingReg = await navigator.serviceWorker.getRegistration('/sw.js')
+      const registration = existingReg || (await registerNotificationServiceWorker())
+      if (registration && typeof registration.showNotification === 'function') {
+        await registration.showNotification(title, {
+          body,
+          tag,
+          icon: '/favicon.ico',
+          badge: '/favicon.ico',
+        })
+        return true
+      }
+    } catch {
+      // Fall back to Window Notification constructor if SW registration is unavailable
+    }
+  }
+
   try {
     new Notification(title, {
       body,
