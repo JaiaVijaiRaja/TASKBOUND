@@ -44,6 +44,13 @@ export function getDefaultSettings() {
     accent: 'electric-blue',
     sidebarCollapsed: false,
     notifications: {
+      enabled: false,
+      dueDateReminders: true,
+      upcomingReminders: true,
+      upcomingLeadMinutes: 30,
+      dailyReminders: false,
+      dailyReminderTime: '09:00',
+      milestoneReminders: true,
       taskReminders: true,
       dailyProgressReminders: true,
       petEvolutionAlerts: true,

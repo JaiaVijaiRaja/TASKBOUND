@@ -69,13 +69,14 @@ export function AppLayout() {
           className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/35 bg-warning/10 px-4 py-3 text-xs text-warning"
         >
           <span>
-            {pendingXpRewards.length} pending XP reward
-            {pendingXpRewards.length === 1 ? '' : 's'} waiting to sync.
+            {isRecoveringRewards
+              ? `Syncing ${pendingXpRewards.length} pending XP reward${pendingXpRewards.length === 1 ? '' : 's'}...`
+              : `${pendingXpRewards.length} pending XP reward${pendingXpRewards.length === 1 ? '' : 's'} could not sync automatically.${pendingXpRewards[0]?.lastError ? ` (${pendingXpRewards[0].lastError})` : ''}`}
           </span>
           <SecondaryButton
             size="sm"
             disabled={isRecoveringRewards}
-            onClick={recoverPendingXpRewards}
+            onClick={() => recoverPendingXpRewards()}
           >
             {isRecoveringRewards ? 'Recovering...' : 'Recover Rewards'}
           </SecondaryButton>

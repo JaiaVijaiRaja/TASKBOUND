@@ -16,7 +16,7 @@ export function TaskFilters({ activeFilter, onChange, summary }) {
     <div
       role="group"
       aria-label="Filter tasks"
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-1.5 sm:gap-2"
     >
       {TASK_FILTER_OPTIONS.map((option) => {
         const isActive = activeFilter === option.key
@@ -27,7 +27,7 @@ export function TaskFilters({ activeFilter, onChange, summary }) {
             aria-pressed={isActive}
             onClick={() => onChange(option.key)}
             className={cn(
-              'inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 sm:min-h-9 sm:h-9',
+              'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 sm:min-h-9 sm:h-9 sm:gap-2 sm:px-3',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-soft focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
               isActive
                 ? 'border-accent-primary bg-accent-primary/15 text-text-primary'

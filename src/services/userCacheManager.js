@@ -10,6 +10,7 @@ const USER_SCOPED_STORAGE_KEYS = [
   'taskbound_streaks_v1',
   'taskbound_evolution_v1',
   'taskbound_profile_v1',
+  'taskbound_notified_keys_v1',
 ]
 
 export function clearUserLocalCaches() {

@@ -14,7 +14,9 @@ import {
   loadXpOutbox,
   markOutboxCompleted,
   markOutboxFailed,
+  reconcileRecoveryOutcome,
   saveXpOutbox,
+  shouldAutoRetryOutbox,
   upsertOutboxEntry,
 } from '../features/progression/xpRecoveryService.js'
 import { XP_TRANSACTION_TYPES } from '../features/progression/xpConstants.js'
@@ -39,8 +41,17 @@ import {
 } from '../features/tasks/taskUtils.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { useNotifications } from '../hooks/useNotifications.js'
-import { isSupabaseConfigured } from '../services/supabaseClient.js'
+import { isSupabaseConfigured, supabase } from '../services/supabaseClient.js'
 import { supabaseDataService } from '../services/supabaseDataService.js'
+import { applyRealtimeTaskEvent } from '../services/taskRealtimeService.js'
+import {
+  deliverForegroundNotification,
+  evaluateDailyReminderNotification,
+  evaluateDueAndUpcomingNotifications,
+  loadDeliveredNotificationKeys,
+  normalizeNotificationSettings,
+  saveDeliveredNotificationKeys,
+} from '../services/browserNotificationService.js'
 import { clearUserLocalCaches } from '../services/userCacheManager.js'
 import { AppContext } from './appContext.js'
 
@@ -145,6 +156,7 @@ export function AppProvider({ children }) {
   )
   const [isRecoveringRewards, setIsRecoveringRewards] = useState(false)
   const isRecoveringRef = useRef(false)
+  const recoverPendingXpRewardsRef = useRef(null)
   const inFlightTaskTogglesRef = useRef(new Set())
   const [hydrationNonce, setHydrationNonce] = useState(0)
 
@@ -152,61 +164,84 @@ export function AppProvider({ children }) {
     setHydrationNonce((n) => n + 1)
   }, [])
 
-  const recoverPendingXpRewards = useCallback(async () => {
-    if (!useRemote || isRecoveringRef.current || pendingXpRewards.length === 0) {
-      return { recoveredCount: 0 }
-    }
+  const recoverPendingXpRewards = useCallback(
+    async (overrideItems) => {
+      const targetItems = Array.isArray(overrideItems)
+        ? overrideItems
+        : pendingXpRewards
+      if (!useRemote || isRecoveringRef.current || targetItems.length === 0) {
+        return { recoveredCount: 0 }
+      }
 
-    isRecoveringRef.current = true
-    setIsRecoveringRewards(true)
-    let recoveredCount = 0
-    let workingOutbox = [...pendingXpRewards]
+      isRecoveringRef.current = true
+      setIsRecoveringRewards(true)
+      let recoveredCount = 0
+      let workingOutbox = [...targetItems]
 
-    try {
-      for (const item of pendingXpRewards) {
-        await supabaseDataService.enqueueXpReward(user.id, item)
-        const rec = await supabaseDataService.recoverPendingXpReward(
-          item.completionEventId,
-        )
+      try {
+        for (const item of targetItems) {
+          await supabaseDataService.enqueueXpReward(user.id, item)
+          const rec = await supabaseDataService.recoverPendingXpReward(
+            item.completionEventId,
+          )
 
-        if (!rec.error && (rec.recovered || rec.alreadyAwarded)) {
-          workingOutbox = markOutboxCompleted(workingOutbox, item.completionEventId)
-          if (rec.recovered) recoveredCount += 1
-        } else if (rec.error) {
-          workingOutbox = markOutboxFailed(
+          workingOutbox = reconcileRecoveryOutcome(
             workingOutbox,
             item.completionEventId,
-            rec.error,
+            rec,
           )
+          if (!rec.error && rec.recovered) {
+            recoveredCount += 1
+          }
         }
+
+        setPendingXpRewards(workingOutbox)
+        saveXpOutbox(workingOutbox)
+
+        if (recoveredCount > 0) {
+          setProgressionError(null)
+          notifySuccess(
+            `Recovered ${recoveredCount} pending XP reward${recoveredCount === 1 ? '' : 's'}.`,
+          )
+          retryHydration()
+        }
+      } finally {
+        isRecoveringRef.current = false
+        setIsRecoveringRewards(false)
       }
 
-      setPendingXpRewards(workingOutbox)
-      saveXpOutbox(workingOutbox)
-
-      if (recoveredCount > 0) {
-        setProgressionError(null)
-        notifySuccess(`Recovered ${recoveredCount} pending XP reward${recoveredCount === 1 ? '' : 's'}.`)
-        retryHydration()
-      }
-    } finally {
-      isRecoveringRef.current = false
-      setIsRecoveringRewards(false)
-    }
-
-    return { recoveredCount }
-  }, [useRemote, user, pendingXpRewards, notifySuccess, retryHydration])
+      return { recoveredCount }
+    },
+    [useRemote, user, pendingXpRewards, notifySuccess, retryHydration],
+  )
 
   useEffect(() => {
-    if (!useRemote || pendingXpRewards.length === 0 || typeof window === 'undefined') {
+    recoverPendingXpRewardsRef.current = recoverPendingXpRewards
+  }, [recoverPendingXpRewards])
+
+  useEffect(() => {
+    if (
+      !useRemote ||
+      !shouldAutoRetryOutbox(pendingXpRewards) ||
+      typeof window === 'undefined'
+    ) {
       return undefined
     }
     const handleOnline = () => {
       recoverPendingXpRewards()
     }
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        recoverPendingXpRewards()
+      }
+    }
     window.addEventListener('online', handleOnline)
-    return () => window.removeEventListener('online', handleOnline)
-  }, [useRemote, pendingXpRewards.length, recoverPendingXpRewards])
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [useRemote, pendingXpRewards, recoverPendingXpRewards])
 
   useEffect(() => {
     if (syncError) {
@@ -332,12 +367,159 @@ export function AppProvider({ children }) {
       saveXpOutbox(mergedOutbox)
 
       setSyncStatus('saved')
+
+      if (shouldAutoRetryOutbox(mergedOutbox)) {
+        recoverPendingXpRewardsRef.current?.(mergedOutbox)
+      }
     })
 
     return () => {
       active = false
     }
   }, [isAuthenticated, user?.id, hydrationNonce])
+
+  // Real-time multi-device task synchronization via Supabase Postgres Changes
+  useEffect(() => {
+    if (!useRemote || !supabase || !user?.id) return undefined
+
+    let active = true
+    let needsReconcile = false
+
+    const reconcileTasks = async () => {
+      if (!active) return
+      const { tasks: remoteTasks, error } = await supabaseDataService.fetchUserTasks(
+        user.id,
+      )
+      if (!active || error || !Array.isArray(remoteTasks)) return
+      setTasks(remoteTasks)
+      saveStoredTasks(remoteTasks)
+      needsReconcile = false
+    }
+
+    const channel = supabase
+      .channel(`tasks-sync-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'tasks',
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          if (!active) return
+          setTasks((prev) => {
+            const next = applyRealtimeTaskEvent(prev, payload, user.id)
+            saveStoredTasks(next)
+            return next
+          })
+        },
+      )
+      .subscribe((status) => {
+        if (!active) return
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          needsReconcile = true
+        } else if (status === 'SUBSCRIBED' && needsReconcile) {
+          reconcileTasks()
+        }
+      })
+
+    const handleOnline = () => {
+      reconcileTasks()
+    }
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden && needsReconcile) {
+        reconcileTasks()
+      }
+    }
+
+    window.addEventListener('online', handleOnline)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      active = false
+      window.removeEventListener('online', handleOnline)
+      document.removeEventListener('visibilitychange', handleVisibility)
+      supabase.removeChannel(channel)
+    }
+  }, [useRemote, user?.id])
+
+  // Foreground browser notifications for due, upcoming, and daily task reminders
+  useEffect(() => {
+    const notifPrefs = normalizeNotificationSettings(settings?.notifications)
+    if (!notifPrefs.enabled || typeof window === 'undefined') return undefined
+
+    const tz = settings?.timeZone || streakState?.timeZone || getUserTimeZone()
+
+    const runCheck = () => {
+      if (typeof document !== 'undefined' && document.hidden) return
+      const delivered = loadDeliveredNotificationKeys()
+      const nextDelivered = [...delivered]
+
+      const taskAlerts = evaluateDueAndUpcomingNotifications({
+        tasks,
+        notificationSettings: notifPrefs,
+        now: Date.now(),
+        timeZone: tz,
+        deliveredKeys: nextDelivered,
+      })
+
+      const dailyAlert = evaluateDailyReminderNotification({
+        tasks,
+        notificationSettings: notifPrefs,
+        now: Date.now(),
+        timeZone: tz,
+        deliveredKeys: nextDelivered,
+      })
+
+      const candidates = dailyAlert ? [...taskAlerts, dailyAlert] : taskAlerts
+      let changed = false
+
+      for (const item of candidates) {
+        if (deliverForegroundNotification(item)) {
+          nextDelivered.push(item.key)
+          changed = true
+        }
+      }
+
+      if (changed) {
+        saveDeliveredNotificationKeys(nextDelivered)
+      }
+    }
+
+    runCheck()
+    const timer = window.setInterval(runCheck, 60000)
+    return () => window.clearInterval(timer)
+  }, [tasks, settings?.notifications, settings?.timeZone, streakState?.timeZone])
+
+  // Foreground browser notifications for backend-confirmed pet unlocks & evolutions
+  useEffect(() => {
+    const notifPrefs = normalizeNotificationSettings(settings?.notifications)
+    if (!notifPrefs.enabled || !notifPrefs.milestoneReminders) return
+
+    const event = pendingUnlockEvent || pendingEvolutionEvent
+    if (!event) return
+
+    const delivered = loadDeliveredNotificationKeys()
+    const key = pendingUnlockEvent
+      ? `milestone:${pendingUnlockEvent.id || pendingUnlockEvent.milestoneId}`
+      : `evolution:${pendingEvolutionEvent.id || pendingEvolutionEvent.newStage}`
+
+    if (delivered.includes(key)) return
+
+    const title = pendingUnlockEvent
+      ? 'Companion Milestone Unlocked!'
+      : 'Companion Evolved!'
+    const body = pendingUnlockEvent
+      ? pendingUnlockEvent.pet?.customName
+        ? `${pendingUnlockEvent.pet.customName} joined your TASKBOUND collection!`
+        : 'You unlocked a new streak milestone reward!'
+      : `${pendingEvolutionEvent.petName || 'Your companion'} reached ${pendingEvolutionEvent.newStage}!`
+
+    if (deliverForegroundNotification({ title, body, tag: key })) {
+      saveDeliveredNotificationKeys([...delivered, key])
+    }
+  }, [pendingUnlockEvent, pendingEvolutionEvent, settings?.notifications])
 
   useEffect(() => {
     if (!lastXpReward) return undefined

@@ -2,6 +2,7 @@ import { AlertCircle } from 'lucide-react'
 import { AboutSection } from '../features/settings/AboutSection.jsx'
 import { AccountActions } from '../features/settings/AccountActions.jsx'
 import { DangerZoneSection } from '../features/settings/DangerZoneSection.jsx'
+import { NotificationSettingsSection } from '../features/settings/NotificationSettingsSection.jsx'
 import { PreferenceSelector } from '../features/settings/PreferenceSelector.jsx'
 import { SettingsSection } from '../features/settings/SettingsSection.jsx'
 import {
@@ -67,6 +68,11 @@ export function Settings() {
           onChange={(firstDayOfWeek) => updateSettings({ firstDayOfWeek })}
         />
       </SettingsSection>
+
+      <NotificationSettingsSection
+        settings={settings}
+        onUpdateSettings={updateSettings}
+      />
 
       <SettingsSection
         title="Account"

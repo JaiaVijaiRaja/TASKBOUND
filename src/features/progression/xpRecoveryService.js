@@ -75,3 +75,28 @@ export function markOutboxFailed(list, completionEventId, errorMessage) {
       : item,
   )
 }
+
+/**
+ * Reconciles a backend recovery outcome against the local pending outbox.
+ * Removes acknowledged, already-awarded, or server-rejected obsolete entries
+ * (e.g. when a task was reopened before recovery), while keeping failed
+ * network/transient entries for retry.
+ */
+export function reconcileRecoveryOutcome(list, completionEventId, outcome) {
+  if (!outcome) return list
+  if (!outcome.error && (outcome.recovered || outcome.alreadyAwarded || outcome.status === 'failed')) {
+    return markOutboxCompleted(list, completionEventId)
+  }
+  if (outcome.error) {
+    return markOutboxFailed(list, completionEventId, outcome.error)
+  }
+  return list
+}
+
+/**
+ * Prevents infinite automatic retry loops by capping auto-attempts per item.
+ */
+export function shouldAutoRetryOutbox(items = [], maxAttempts = 3) {
+  if (!Array.isArray(items) || items.length === 0) return false
+  return items.some((item) => (item?.attemptCount ?? 0) < maxAttempts)
+}

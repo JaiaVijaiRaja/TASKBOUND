@@ -164,6 +164,22 @@ export const supabaseDataService = {
     }
   },
 
+  async fetchUserTasks(userId) {
+    if (!supabase || !userId) return { tasks: null, error: null }
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+
+    return {
+      tasks: data ? data.map(mapTaskFromDb) : null,
+      error: error
+        ? formatSupabaseError(error, { feature: 'task', operation: 'hydrate' })
+        : null,
+    }
+  },
+
   async createTask(userId, payload) {
     if (!supabase || !userId) return { task: null, error: null }
     const { data, error } = await supabase
@@ -385,6 +401,7 @@ export const supabaseDataService = {
     return {
       recovered: Boolean(data?.recovered),
       alreadyAwarded: Boolean(data?.alreadyAwarded),
+      status: data?.status ?? null,
       ownedPetId: data?.ownedPetId ?? null,
       xpAmount: data?.xpAmount ?? 10,
       error: null,
@@ -485,5 +502,33 @@ export const supabaseDataService = {
       awarded: Boolean(data),
       error: error ? formatSupabaseError(error) : null,
     }
+  },
+
+  async savePushSubscription(userId, subscription) {
+    if (!supabase || !userId || !subscription?.endpoint) return { error: null }
+    const json = subscription.toJSON ? subscription.toJSON() : subscription
+    const keys = json?.keys ?? {}
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      {
+        user_id: userId,
+        endpoint: subscription.endpoint,
+        p256dh: keys.p256dh ?? '',
+        auth: keys.auth ?? '',
+        user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 200) : '',
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,endpoint' },
+    )
+    return { error: error ? formatSupabaseError(error) : null }
+  },
+
+  async deletePushSubscription(userId, endpoint) {
+    if (!supabase || !userId || !endpoint) return { error: null }
+    const { error } = await supabase
+      .from('push_subscriptions')
+      .delete()
+      .eq('user_id', userId)
+      .eq('endpoint', endpoint)
+    return { error: error ? formatSupabaseError(error) : null }
   },
 }
