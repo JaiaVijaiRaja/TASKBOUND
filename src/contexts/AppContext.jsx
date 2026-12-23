@@ -384,9 +384,11 @@ export function AppProvider({ children }) {
 
     let active = true
     let needsReconcile = false
+    let lastReconcileAt = Date.now()
 
     const reconcileTasks = async () => {
       if (!active) return
+      lastReconcileAt = Date.now()
       const { tasks: remoteTasks, error } = await supabaseDataService.fetchUserTasks(
         user.id,
       )
@@ -428,8 +430,10 @@ export function AppProvider({ children }) {
       reconcileTasks()
     }
     const handleVisibility = () => {
-      if (typeof document !== 'undefined' && !document.hidden && needsReconcile) {
-        reconcileTasks()
+      if (typeof document !== 'undefined' && !document.hidden) {
+        if (needsReconcile || Date.now() - lastReconcileAt > 5000) {
+          reconcileTasks()
+        }
       }
     }
 
@@ -744,7 +748,9 @@ export function AppProvider({ children }) {
         }
         setTaskError(null)
         setTasks((prev) => {
-          const next = [task, ...prev]
+          const next = prev.some((t) => t.id === task.id)
+            ? prev.map((t) => (t.id === task.id ? task : t))
+            : [task, ...prev]
           saveStoredTasks(next)
           return next
         })
